@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SportLog — Circuit Training</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>SportLog</h1>
+    <p class="subtitle">Circuit training</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="sessions" role="tab">Séances</button>
+    <button class="tab" data-tab="new" role="tab">+ Séance</button>
+    <button class="tab" data-tab="exercises" role="tab">Exercices</button>
+  </nav>
+
+  <main>
+    <section id="tab-sessions" class="panel active">
+      <div id="sessions-list" class="cards"></div>
+      <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.<br>Appuyez sur « + Séance » pour démarrer.</p>
+    </section>
+
+    <section id="tab-new" class="panel">
+      <form id="session-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="f-date">Date</label>
+            <input type="date" id="f-date" required>
+          </div>
+          <div class="field small">
+            <label for="f-number">N° de séance</label>
+            <input type="number" id="f-number" min="1" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-rounds">Nombre de tours</label>
+            <input type="number" id="f-rounds" min="1" required>
+          </div>
+          <div class="field">
+            <label for="f-duration">Durée (min)</label>
+            <input type="number" id="f-duration" min="1" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-work">Temps d'exercice (s)</label>
+            <input type="number" id="f-work" min="1" required>
+          </div>
+          <div class="field">
+            <label for="f-rest">Temps de repos (s)</label>
+            <input type="number" id="f-rest" min="0" required>
+          </div>
+        </div>
+
+        <h2>Exercices <span id="ex-count" class="badge">0</span></h2>
+        <div id="exercise-picker" class="picker"></div>
+        <p id="picker-empty" class="empty hidden">Aucun exercice dans la banque. Ajoutez-en dans l'onglet Exercices.</p>
+
+        <button type="submit" class="btn primary">Enregistrer la séance</button>
+        <button type="button" id="cancel-edit" class="btn ghost hidden">Annuler la modification</button>
+      </form>
+    </section>
+
+    <section id="tab-exercises" class="panel">
+      <form id="exercise-form" class="inline-form">
+        <input type="text" id="f-ex-name" placeholder="Nom du nouvel exercice" required maxlength="60">
+        <button type="submit" class="btn primary">Ajouter</button>
+      </form>
+      <div id="exercise-list" class="list"></div>
+      <p id="exercises-empty" class="empty hidden">La banque d'exercices est vide.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
