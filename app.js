@@ -9,6 +9,12 @@ const ERROR_MESSAGES = {
   INVALID_WORK: 'Le temps d’exercice doit être au moins 1 seconde',
   INVALID_REST: 'Le temps de repos doit être 0 ou plus',
   NO_EXERCISES: 'Sélectionnez au moins un exercice',
+  GENERATOR_EXERCISE_COUNT: 'Le nombre d’exercices doit être entre 2 et 30',
+  GENERATOR_WORK_TIME: 'La durée d’exercice doit être entre 10 et 45 secondes',
+  GENERATOR_REST: 'Le repos entre exercices doit être entre 0 et 30 secondes',
+  GENERATOR_ROUNDS: 'Le nombre de tours doit être entre 1 et 10',
+  GENERATOR_ROUND_REST: 'Le repos entre les tours doit être entre 0 et 120 secondes',
+  GENERATOR_STYLE: 'Choisissez un style de séance',
 };
 
 const storage = core.createStorage(localStorage);
@@ -22,7 +28,8 @@ let editingId = null;
 let pickerSelection = new Set();
 let exerciseGroupState = new Map();
 let pickerGroupState = new Map();
-let currentTab = 'sessions';
+let currentTab = 'session';
+let generatedSession = null;
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -60,10 +67,155 @@ function switchTab(name) {
   currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
-  document.getElementById('fab').setAttribute(
-    'aria-label',
-    name === 'exercises' ? 'Nouvel exercice' : 'Nouvelle séance'
-  );
+  const fab = document.getElementById('fab');
+  fab.classList.toggle('hidden', name === 'session');
+  fab.setAttribute('aria-label', name === 'exercises' ? 'Nouvel exercice' : 'Nouvelle séance');
+}
+
+function populateStyleSelect() {
+  const select = document.getElementById('g-style');
+  select.innerHTML = '';
+  const entries = Object.entries(core.SESSION_STYLES)
+    .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'fr'));
+  for (const [id, style] of entries) {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = style.label;
+    select.appendChild(option);
+  }
+}
+
+function buildStepper(id, options, initial) {
+  const root = document.getElementById(id);
+  root.innerHTML = '';
+  let index = options.indexOf(initial);
+  if (index < 0) index = 0;
+
+  const minus = document.createElement('button');
+  minus.type = 'button';
+  minus.className = 'stepper-btn';
+  minus.textContent = '−';
+  minus.setAttribute('aria-label', 'Valeur précédente');
+
+  const value = document.createElement('span');
+  value.className = 'stepper-value';
+
+  const plus = document.createElement('button');
+  plus.type = 'button';
+  plus.className = 'stepper-btn';
+  plus.textContent = '+';
+  plus.setAttribute('aria-label', 'Valeur suivante');
+
+  const render = () => {
+    value.textContent = options[index];
+    minus.disabled = index === 0;
+    plus.disabled = index === options.length - 1;
+  };
+
+  minus.addEventListener('click', () => {
+    if (index > 0) {
+      index--;
+      render();
+    }
+  });
+  plus.addEventListener('click', () => {
+    if (index < options.length - 1) {
+      index++;
+      render();
+    }
+  });
+
+  root.append(minus, value, plus);
+  render();
+  root._getValue = () => options[index];
+}
+
+function readGeneratorParams() {
+  return {
+    exerciseCount: document.getElementById('g-count')._getValue(),
+    workTime: document.getElementById('g-work')._getValue(),
+    restTime: document.getElementById('g-rest')._getValue(),
+    rounds: document.getElementById('g-rounds')._getValue(),
+    restBetweenRounds: document.getElementById('g-round-rest')._getValue(),
+    style: document.getElementById('g-style').value,
+  };
+}
+
+function renderGeneratedSession() {
+  const { params, exercises: picked } = generatedSession;
+  document.getElementById('generator-form').classList.add('hidden');
+  document.getElementById('generator-result').classList.remove('hidden');
+  document.getElementById('gen-style-label').textContent = core.SESSION_STYLES[params.style].label;
+  document.getElementById('gen-recap').innerHTML = `
+    <span class="stat"><b>${picked.length}</b> exercices</span>
+    <span class="stat"><b>${params.rounds}</b> tours</span>
+    <span class="stat"><b>${core.estimateSessionDuration(params)}</b> min</span>
+    <span class="stat"><b>${params.workTime}</b> s / ex.</span>
+    <span class="stat">repos <b>${core.formatRest(params.restTime)}</b></span>
+    <span class="stat">repos tours <b>${core.formatRest(params.restBetweenRounds)}</b></span>`;
+  const list = document.getElementById('gen-exercise-list');
+  list.innerHTML = '';
+  picked.forEach((ex, index) => {
+    const row = document.createElement('div');
+    row.className = 'generated-exercise';
+    const order = document.createElement('span');
+    order.className = 'ex-order';
+    order.textContent = `${index + 1}.`;
+    const name = document.createElement('span');
+    name.className = 'ex-name';
+    name.textContent = ex.name;
+    const category = document.createElement('span');
+    category.className = 'ex-category';
+    category.textContent = ex.category;
+    row.append(order, name, category);
+    list.appendChild(row);
+  });
+}
+
+function resetGeneratorView() {
+  generatedSession = null;
+  document.getElementById('generator-form').classList.remove('hidden');
+  document.getElementById('generator-result').classList.add('hidden');
+}
+
+function generateSession(params) {
+  const errors = core.validateGeneratorParams(params);
+  if (errors.length > 0) {
+    showToast(ERROR_MESSAGES[errors[0]] || 'Formulaire invalide');
+    return;
+  }
+  const picked = core.generateSessionExercises(exercises, params.exerciseCount, params.style);
+  if (picked.length === 0) {
+    showToast('La banque d’exercices est vide');
+    return;
+  }
+  generatedSession = { params, exercises: picked };
+  renderGeneratedSession();
+}
+
+function logGeneratedSession() {
+  if (!generatedSession) return;
+  const { params, exercises: picked } = generatedSession;
+  const payload = {
+    date: new Date().toISOString().slice(0, 10),
+    number: core.nextSessionNumber(sessions),
+    rounds: params.rounds,
+    duration: core.estimateSessionDuration(params),
+    workTime: params.workTime,
+    restTime: params.restTime,
+    exercises: picked.map((e) => e.id),
+  };
+  const errors = core.validateSession(payload);
+  if (errors.length > 0) {
+    showToast(ERROR_MESSAGES[errors[0]] || 'Séance invalide');
+    return;
+  }
+  sessions = core.addSession(sessions, payload, uid());
+  storage.save(STORE_SESSIONS, sessions);
+  renderSessions();
+  resetGeneratorView();
+  switchTab('sessions');
+  showToast('Séance enregistrée dans l’historique');
 }
 
 function renderSessions() {
@@ -415,6 +567,19 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
 document.getElementById('ex-search').addEventListener('input', renderExercises);
 document.getElementById('picker-search').addEventListener('input', renderPicker);
 
+document.getElementById('generator-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  generateSession(readGeneratorParams());
+});
+
+document.getElementById('gen-back').addEventListener('click', resetGeneratorView);
+
+document.getElementById('gen-retry').addEventListener('click', () => {
+  if (generatedSession) generateSession(generatedSession.params);
+});
+
+document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
+
 document.getElementById('restore-defaults').addEventListener('click', () => {
   exercises = core.mergeExerciseBank(exercises, core.DEFAULT_EXERCISES, uid);
   storage.save(STORE_EXERCISES, exercises);
@@ -428,6 +593,14 @@ if ('serviceWorker' in navigator) {
 }
 
 populateCategorySelect(document.getElementById('f-ex-category'));
+populateStyleSelect();
+
+buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
+buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);
+buildStepper('g-rest', core.GENERATOR_OPTIONS.restTime, 15);
+buildStepper('g-rounds', core.GENERATOR_OPTIONS.rounds, 4);
+buildStepper('g-round-rest', core.GENERATOR_OPTIONS.restBetweenRounds, 60);
+document.getElementById('g-style').value = 'full';
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
   exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);
