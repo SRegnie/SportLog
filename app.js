@@ -194,7 +194,7 @@ function resetForm() {
   document.getElementById('f-duration').value = '';
   document.getElementById('f-work').value = '';
   document.getElementById('f-rest').value = '';
-  document.getElementById('cancel-edit').classList.add('hidden');
+  document.getElementById('sheet-title').textContent = 'Nouvelle séance';
   renderPicker();
 }
 
@@ -207,16 +207,33 @@ function fillForm(session) {
   document.getElementById('f-duration').value = session.duration;
   document.getElementById('f-work').value = session.workTime;
   document.getElementById('f-rest').value = session.restTime;
-  document.getElementById('cancel-edit').classList.remove('hidden');
+  document.getElementById('sheet-title').textContent = 'Modifier la séance';
   renderPicker();
+}
+
+function openSessionSheet() {
+  document.getElementById('session-overlay').classList.remove('hidden');
+  document.getElementById('fab').classList.add('hidden');
+  renderPicker();
+}
+
+function closeSessionSheet() {
+  document.getElementById('session-overlay').classList.add('hidden');
+  document.getElementById('fab').classList.remove('hidden');
+  resetForm();
 }
 
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.tab);
-    if (tab.dataset.tab === 'new') renderPicker();
     if (tab.dataset.tab === 'exercises') renderExercises();
   });
+});
+
+document.getElementById('fab').addEventListener('click', openSessionSheet);
+document.getElementById('close-sheet').addEventListener('click', closeSessionSheet);
+document.getElementById('session-overlay').addEventListener('click', (ev) => {
+  if (ev.target === ev.currentTarget) closeSessionSheet();
 });
 
 document.getElementById('session-form').addEventListener('submit', (ev) => {
@@ -245,11 +262,7 @@ document.getElementById('session-form').addEventListener('submit', (ev) => {
   save(STORE_SESSIONS, sessions);
   resetForm();
   renderSessions();
-  switchTab('sessions');
-});
-
-document.getElementById('cancel-edit').addEventListener('click', () => {
-  resetForm();
+  closeSessionSheet();
   switchTab('sessions');
 });
 
@@ -260,7 +273,7 @@ document.getElementById('sessions-list').addEventListener('click', (ev) => {
     const session = sessions.find((s) => s.id === editId);
     if (session) {
       fillForm(session);
-      switchTab('new');
+      openSessionSheet();
     }
   } else if (deleteId && confirm('Supprimer cette séance ?')) {
     sessions = sessions.filter((s) => s.id !== deleteId);

@@ -6,8 +6,7 @@ Toutes les données restent sur votre téléphone (stockage local du navigateur)
 
 ## Fonctions
 
-- **Séances** : historique des séances enregistrées, modification et suppression.
-- **+ Séance** : formulaire avec date (aujourd'hui par défaut), numéro de séance (incrémenté automatiquement), nombre de tours, durée, temps d'exercice et temps de repos, et sélection des exercices.
+- **Séances** : historique des séances enregistrées, modification et suppression ; bouton **+** en bas à droite pour ajouter ou modifier une séance dans un panneau glissant, sans quitter l'écran.
 - **Exercices** : banque de 20 exercices pré-remplis, que vous pouvez renommer, supprimer ou compléter.
 
 ## Installation sur téléphone
