@@ -508,6 +508,23 @@ h2 {
 
 #generator-result .card { margin-bottom: 0.9rem; }
 
+.recap-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.recap-actions .btn.icon {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.recap-actions .btn.primary { flex: 1; margin-top: 0; }
+
 .stepper {
   display: flex;
   align-items: stretch;

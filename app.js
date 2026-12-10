@@ -572,6 +572,8 @@ document.getElementById('generator-form').addEventListener('submit', (ev) => {
   generateSession(readGeneratorParams());
 });
 
+document.getElementById('gen-back').addEventListener('click', resetGeneratorView);
+
 document.getElementById('gen-retry').addEventListener('click', () => {
   if (generatedSession) generateSession(generatedSession.params);
 });

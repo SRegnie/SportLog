@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <header class="app-header">
@@ -73,9 +73,14 @@
             <div id="gen-exercise-list"></div>
           </div>
         </article>
-        <div class="sheet-actions">
-          <button id="gen-retry" class="btn ghost">Une autre</button>
-          <button id="gen-go" class="btn primary">Go !</button>
+        <div class="recap-actions">
+          <button id="gen-back" class="btn icon" aria-label="Revenir aux réglages de la séance">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          </button>
+          <button id="gen-retry" class="btn icon" aria-label="Générer une nouvelle séance">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          <button id="gen-go" class="btn primary">Go 💪</button>
         </div>
       </div>
     </section>
@@ -177,7 +182,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="core.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
