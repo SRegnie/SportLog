@@ -68,8 +68,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
   const fab = document.getElementById('fab');
-  fab.classList.toggle('hidden', name === 'session');
-  fab.setAttribute('aria-label', name === 'exercises' ? 'Nouvel exercice' : 'Nouvelle séance');
+  fab.classList.toggle('hidden', name !== 'exercises');
 }
 
 function populateStyleSelect() {
@@ -486,10 +485,7 @@ document.querySelectorAll('.tab').forEach((tab) => {
   });
 });
 
-document.getElementById('fab').addEventListener('click', () => {
-  if (currentTab === 'exercises') openExerciseSheet();
-  else openSessionSheet();
-});
+document.getElementById('fab').addEventListener('click', openExerciseSheet);
 document.getElementById('close-sheet').addEventListener('click', closeSessionSheet);
 document.getElementById('session-overlay').addEventListener('click', (ev) => {
   if (ev.target === ev.currentTarget) closeSessionSheet();
