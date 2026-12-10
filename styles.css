@@ -130,6 +130,8 @@ input[type="number"],
 input[type="text"],
 input[type="search"],
 select {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
   padding: 0.7rem 0.8rem;
   background: var(--surface);
@@ -167,6 +169,27 @@ h2 {
 }
 
 .search { margin-bottom: 0.9rem; }
+
+.search-box {
+  position: relative;
+  display: block;
+  margin-bottom: 0.9rem;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.search-box input[type="search"] {
+  margin-bottom: 0;
+  padding-left: 2.5rem;
+}
 
 .group {
   background: var(--surface);
@@ -275,20 +298,15 @@ h2 {
 
 .btn.danger { background: none; color: var(--danger); border: 1px solid var(--danger); }
 
-.inline-form {
+.sheet-actions {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1rem;
+  margin-top: 0.5rem;
 }
 
-.inline-form input { flex: 1; }
+.sheet-actions .btn.primary { width: auto; flex: 1; margin-top: 0; }
 
-.add-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
+.sheet-actions .btn.ghost { width: auto; flex: 1; margin-top: 0; }
 
 .list-item {
   display: flex;
@@ -309,14 +327,35 @@ h2 {
   font-size: 0.95rem;
 }
 
-.list-item select {
-  flex: 0 0 auto;
-  width: auto;
-  max-width: 8.5rem;
-  padding: 0.35rem 0.4rem;
-  font-size: 0.8rem;
-  border-radius: 8px;
+.exercise-name {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0.2rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
 }
+
+.btn.icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+}
+
+.btn.icon:active { filter: brightness(1.4); }
+
+.btn.icon.danger { color: var(--danger); }
+
+.btn.icon.confirm { color: var(--accent); }
 
 .list-item .spacer { flex: 1; }
 
