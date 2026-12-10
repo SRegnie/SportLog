@@ -75,7 +75,9 @@ function switchTab(name) {
 function populateStyleSelect() {
   const select = document.getElementById('g-style');
   select.innerHTML = '';
-  for (const [id, style] of Object.entries(core.SESSION_STYLES)) {
+  const entries = Object.entries(core.SESSION_STYLES)
+    .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'fr'));
+  for (const [id, style] of entries) {
     const option = document.createElement('option');
     option.value = id;
     option.textContent = style.label;
