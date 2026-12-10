@@ -7,7 +7,7 @@ All data stays on your phone (browser local storage). No account, no server.
 ## Features
 
 - **Sessions**: history of logged workouts with edit and delete; a floating **+** button in the bottom-right corner opens the workout form in a bottom sheet, without leaving the screen.
-- **Exercises**: a categorized bank of 115+ pre-filled exercises (14 categories) you can rename, recategorize, delete or extend. Exercises are grouped by category, sorted A to Z, with quick search (ignores case and accents) and collapsible category sections, both in the Exercises tab and in the session form's exercise picker. A legacy uncategorized bank is upgraded on load (defaults merged in, extras kept under « Non classé »), and a « Restaurer les exercices par défaut » button re-adds any missing default at any time.
+- **Exercises**: a categorized bank of 115+ pre-filled exercises (14 categories) you can rename, recategorize, delete or extend. Exercises are grouped by category, sorted A to Z, with quick search (ignores case and accents) and collapsible category sections, both in the Exercises tab and in the session form's exercise picker. On the Exercises tab the **+** button opens a bottom sheet to add an exercise (name + category). A legacy uncategorized bank is upgraded on load (defaults merged in, extras kept under « Non classé »), and a « Restaurer les exercices par défaut » button re-adds any missing default at any time.
 
 ## Install on your phone
 
