@@ -168,6 +168,22 @@ h2 {
 
 .search { margin-bottom: 0.9rem; }
 
+.search-box { position: relative; }
+
+.search-box svg {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.search-box .search {
+  margin-bottom: 0.9rem;
+  padding-left: 2.4rem;
+}
+
 .group {
   background: var(--surface);
   border: 1px solid var(--border);
