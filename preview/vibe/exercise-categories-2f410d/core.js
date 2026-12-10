@@ -1,0 +1,313 @@
+const core = (() => {
+  const EXERCISE_CATEGORIES = [
+    'Abdominaux / sangle abdominale',
+    'Adducteurs',
+    'Avant-bras / Poigne',
+    'Biceps',
+    'Cardio / conditionnement',
+    'Dos / dorsaux',
+    'Épaules',
+    'Fessiers',
+    'Mobilité / récupération',
+    'Pectoraux',
+    'Quadriceps',
+    'Trapèzes',
+    'Triceps',
+    'Complets / full body',
+  ];
+
+  const UNCLASSIFIED_CATEGORY = 'Non classé';
+
+  const DEFAULT_EXERCISES = [
+    { name: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Ciseaux abdominaux', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Crunches rameur', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Dead bugs', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage côté', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage simple', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage simple + déplacer poids gauche-droite', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage toucher épaules', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage toucher orteils', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Genou gauche coude droite + inverse', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Leg raises', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Levée de jambe', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Mountain climbers', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Mountain climber + pompe / à genou', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche avec saut', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche avion', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche / + coups de poings en avant', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche touche épaule', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche touche épaule et orteils', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Russian twists', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Sit-ups', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Shoulder taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Superman', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Touché épaule sur tapis / army', category: 'Abdominaux / sangle abdominale' },
+    { name: 'V-ups', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Squats Malasana', category: 'Adducteurs' },
+    { name: 'Squats sumo', category: 'Adducteurs' },
+    { name: 'Pull-ups', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing inversé', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps barre supination', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps haltère', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing unilatéral haltère / bûcheron', category: 'Avant-bras / Poigne' },
+    { name: 'Tirage corde infinie', category: 'Avant-bras / Poigne' },
+    { name: 'Tirage ski', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps élastique', category: 'Biceps' },
+    { name: 'Curl biceps marteau à l’élastique', category: 'Biceps' },
+    { name: 'Curl unilatéral à l’élastique', category: 'Biceps' },
+    { name: 'Maintien isométrique à 90°', category: 'Biceps' },
+    { name: 'Tractions supination', category: 'Biceps' },
+    { name: 'Assault bike', category: 'Cardio / conditionnement' },
+    { name: 'Battle rope', category: 'Cardio / conditionnement' },
+    { name: 'Burpee walk', category: 'Cardio / conditionnement' },
+    { name: 'Burpees', category: 'Cardio / conditionnement' },
+    { name: 'Corde à sauter', category: 'Cardio / conditionnement' },
+    { name: 'Jumping jacks', category: 'Cardio / conditionnement' },
+    { name: 'Jumping jacks + squats', category: 'Cardio / conditionnement' },
+    { name: 'Montées de genoux sur place', category: 'Cardio / conditionnement' },
+    { name: 'Rameur', category: 'Cardio / conditionnement' },
+    { name: 'Sautiller sur place', category: 'Cardio / conditionnement' },
+    { name: 'Shadow boxing', category: 'Cardio / conditionnement' },
+    { name: 'Sprint sur place (tipping)', category: 'Cardio / conditionnement' },
+    { name: 'Sprint tapis de course', category: 'Cardio / conditionnement' },
+    { name: 'Vélo', category: 'Cardio / conditionnement' },
+    { name: 'Vélo elliptique', category: 'Cardio / conditionnement' },
+    { name: 'Soulevé de terre', category: 'Dos / dorsaux' },
+    { name: 'Développé couché', category: 'Épaules' },
+    { name: 'Développé épaules à l’élastique', category: 'Épaules' },
+    { name: 'Dips', category: 'Épaules' },
+    { name: 'Dips banc', category: 'Épaules' },
+    { name: 'Dips barres parallèles', category: 'Épaules' },
+    { name: 'Élévations frontales', category: 'Épaules' },
+    { name: 'Élévations frontales à l’élastique', category: 'Épaules' },
+    { name: 'Élévations latérales', category: 'Épaules' },
+    { name: 'Élévations latérales à l’élastique', category: 'Épaules' },
+    { name: 'Face pull à l’élastique', category: 'Épaules' },
+    { name: 'Gainage commando', category: 'Épaules' },
+    { name: 'Handstand push-ups', category: 'Épaules' },
+    { name: 'Oiseau', category: 'Épaules' },
+    { name: 'Oiseau à l’élastique', category: 'Épaules' },
+    { name: 'Oiseau buste penché', category: 'Épaules' },
+    { name: 'Pike push-ups', category: 'Épaules' },
+    { name: 'Pompes / à genou', category: 'Épaules' },
+    { name: 'Pompes archers / à genou', category: 'Épaules' },
+    { name: 'Pompes déclinées', category: 'Épaules' },
+    { name: 'Pompes inclinées', category: 'Épaules' },
+    { name: 'Pompes mains écartées', category: 'Épaules' },
+    { name: 'Pompes serrées / losange', category: 'Épaules' },
+    { name: 'Pompes spiderman', category: 'Épaules' },
+    { name: 'Pompes toucher épaules', category: 'Épaules' },
+    { name: 'Pompes rotation pointé ciel', category: 'Épaules' },
+    { name: 'Rotation externe à l’élastique', category: 'Épaules' },
+    { name: 'Shoulder press', category: 'Épaules' },
+    { name: 'Slam balls', category: 'Épaules' },
+    { name: 'Snatch', category: 'Épaules' },
+    { name: 'Thrusters', category: 'Épaules' },
+    { name: 'Y-raise à l’élastique', category: 'Épaules' },
+    { name: 'Pigeon Good morning', category: 'Fessiers' },
+    { name: 'Posture de la prière', category: 'Mobilité / récupération' },
+    { name: 'Fentes alternées arrière', category: 'Quadriceps' },
+    { name: 'Fentes alternées avant', category: 'Quadriceps' },
+    { name: 'Fentes alternées côté + saut', category: 'Quadriceps' },
+    { name: 'Fentes alternées en marchant', category: 'Quadriceps' },
+    { name: 'Fentes alternées en marchant avec poids', category: 'Quadriceps' },
+    { name: 'Fentes alternées sautées', category: 'Quadriceps' },
+    { name: 'Fentes bulgares sur banc', category: 'Quadriceps' },
+    { name: 'Chaise', category: 'Quadriceps' },
+    { name: 'Saut devant squat', category: 'Quadriceps' },
+    { name: 'Saut sur box', category: 'Quadriceps' },
+    { name: 'Squats', category: 'Quadriceps' },
+    { name: 'Squats 1,2 jump', category: 'Quadriceps' },
+    { name: 'Squats avec poids / kettlebell', category: 'Quadriceps' },
+    { name: 'Squats sautés', category: 'Quadriceps' },
+    { name: 'Squats touché sol entre jambes', category: 'Quadriceps' },
+    { name: 'Squats wall ball', category: 'Quadriceps' },
+    { name: 'Step-ups', category: 'Quadriceps' },
+    { name: 'Extension au-dessus de la tête à l’élastique', category: 'Triceps' },
+    { name: 'Extension triceps unilatérale à l’élastique', category: 'Triceps' },
+    { name: 'Kick-back à l’élastique', category: 'Triceps' },
+    { name: 'Pompes diamant', category: 'Triceps' },
+    { name: 'Pompes prise serrée', category: 'Triceps' },
+    { name: 'Push-down à l’élastique', category: 'Triceps' },
+    { name: 'Kettlebell swings', category: 'Complets / full body' },
+  ];
+
+  function validateSession(payload) {
+    const errors = [];
+    if (!payload.date) errors.push('MISSING_DATE');
+    if (!Number.isInteger(payload.number) || payload.number < 1) errors.push('INVALID_NUMBER');
+    if (!Number.isInteger(payload.rounds) || payload.rounds < 1) errors.push('INVALID_ROUNDS');
+    if (!Number.isInteger(payload.duration) || payload.duration < 1) errors.push('INVALID_DURATION');
+    if (!Number.isInteger(payload.workTime) || payload.workTime < 1) errors.push('INVALID_WORK');
+    if (!Number.isInteger(payload.restTime) || payload.restTime < 0) errors.push('INVALID_REST');
+    if (!Array.isArray(payload.exercises) || payload.exercises.length === 0) errors.push('NO_EXERCISES');
+    return errors;
+  }
+
+  function nextSessionNumber(sessions) {
+    return sessions.reduce((max, s) => Math.max(max, s.number), 0) + 1;
+  }
+
+  function addSession(sessions, payload, id) {
+    return [...sessions, { id, ...payload }];
+  }
+
+  function updateSession(sessions, id, payload) {
+    return sessions.map((s) => (s.id === id ? { id, ...payload } : s));
+  }
+
+  function deleteSession(sessions, id) {
+    return sessions.filter((s) => s.id !== id);
+  }
+
+  function sortSessions(sessions) {
+    return [...sessions].sort((a, b) =>
+      a.date === b.date ? b.number - a.number : a.date < b.date ? 1 : -1
+    );
+  }
+
+  function sortByName(list) {
+    return [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+
+  function stripAccents(value) {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function normalizeExercises(exercises) {
+    const known = [...EXERCISE_CATEGORIES, UNCLASSIFIED_CATEGORY];
+    return exercises.map((e) => ({
+      ...e,
+      category: known.includes(e.category) ? e.category : UNCLASSIFIED_CATEGORY,
+    }));
+  }
+
+  function groupByCategory(exercises) {
+    const groups = new Map();
+    for (const ex of exercises) {
+      if (!groups.has(ex.category)) groups.set(ex.category, []);
+      groups.get(ex.category).push(ex);
+    }
+    const categories = [...groups.keys()].sort((a, b) => {
+      if (a === UNCLASSIFIED_CATEGORY) return 1;
+      if (b === UNCLASSIFIED_CATEGORY) return -1;
+      return a.localeCompare(b, 'fr');
+    });
+    return categories.map((category) => ({
+      category,
+      exercises: sortByName(groups.get(category)),
+    }));
+  }
+
+  function filterExercises(exercises, query) {
+    const needle = stripAccents(query.trim().toLowerCase());
+    if (!needle) return [...exercises];
+    return exercises.filter((e) => stripAccents(e.name.toLowerCase()).includes(needle));
+  }
+
+  function createExerciseBank(definitions, generateId) {
+    return definitions.map((entry) => {
+      const { name, category } = typeof entry === 'string' ? { name: entry } : entry;
+      return { id: generateId(), name, category: category || UNCLASSIFIED_CATEGORY };
+    });
+  }
+
+  function addExercise(exercises, name, generateId, category) {
+    const trimmed = name.trim();
+    if (!trimmed) return { exercises, error: 'EMPTY_NAME' };
+    if (exercises.some((e) => e.name.toLowerCase() === trimmed.toLowerCase())) {
+      return { exercises, error: 'DUPLICATE' };
+    }
+    const next = [...exercises, { id: generateId(), name: trimmed, category: category || UNCLASSIFIED_CATEGORY }];
+    next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    return { exercises: next, error: null };
+  }
+
+  function renameExercise(exercises, id, name) {
+    const trimmed = name.trim();
+    if (!trimmed) return { exercises, error: 'EMPTY_NAME' };
+    return {
+      exercises: exercises.map((e) => (e.id === id ? { ...e, name: trimmed } : e)),
+      error: null,
+    };
+  }
+
+  function deleteExercise(exercises, id) {
+    return exercises.filter((e) => e.id !== id);
+  }
+
+  function setExerciseCategory(exercises, id, category) {
+    return exercises.map((e) => (e.id === id ? { ...e, category } : e));
+  }
+
+  function formatRest(seconds) {
+    if (seconds >= 60) {
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      return rest ? `${minutes} min ${rest} s` : `${minutes} min`;
+    }
+    return `${seconds} s`;
+  }
+
+  function formatDate(iso) {
+    const [year, month, day] = iso.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('fr-FR', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  function createStorage(storage) {
+    return {
+      load(key, fallback) {
+        try {
+          const raw = storage.getItem(key);
+          if (raw === null) return fallback;
+          const value = JSON.parse(raw);
+          return Array.isArray(value) ? value : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      save(key, value) {
+        storage.setItem(key, JSON.stringify(value));
+      },
+      has(key) {
+        return storage.getItem(key) !== null;
+      },
+    };
+  }
+
+  return {
+    EXERCISE_CATEGORIES,
+    UNCLASSIFIED_CATEGORY,
+    DEFAULT_EXERCISES,
+    validateSession,
+    nextSessionNumber,
+    addSession,
+    updateSession,
+    deleteSession,
+    sortSessions,
+    normalizeExercises,
+    groupByCategory,
+    filterExercises,
+    createExerciseBank,
+    addExercise,
+    renameExercise,
+    setExerciseCategory,
+    deleteExercise,
+    formatRest,
+    formatDate,
+    createStorage,
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = core;
+}
