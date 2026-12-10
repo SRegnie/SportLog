@@ -132,7 +132,15 @@ main {
 .field-row .field { flex: 1; }
 .field-row .field.small { flex: 0 0 110px; }
 
-.field { margin-bottom: 0.9rem; }
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.9rem;
+}
+
+.field > input,
+.field > select,
+.field > .stepper { margin-top: auto; }
 
 label {
   display: block;
