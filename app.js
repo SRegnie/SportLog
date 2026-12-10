@@ -13,9 +13,10 @@ const ERROR_MESSAGES = {
 
 const storage = core.createStorage(localStorage);
 let sessions = storage.load(STORE_SESSIONS, []);
-let exercises = storage.load(STORE_EXERCISES, []);
+let exercises = core.normalizeExercises(storage.load(STORE_EXERCISES, []));
 let editingId = null;
 let pickerSelection = new Set();
+let collapsedCategories = new Set();
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -24,6 +25,21 @@ function uid() {
 function exerciseName(id) {
   const ex = exercises.find((e) => e.id === id);
   return ex ? ex.name : '(supprimé)';
+}
+
+function sortedCategoryOptions() {
+  const categories = [...core.EXERCISE_CATEGORIES].sort((a, b) => a.localeCompare(b, 'fr'));
+  return [...categories, core.UNCLASSIFIED_CATEGORY];
+}
+
+function populateCategorySelect(select) {
+  select.innerHTML = '';
+  for (const category of sortedCategoryOptions()) {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+    select.appendChild(option);
+  }
 }
 
 function showToast(message) {
@@ -72,64 +88,131 @@ function renderSessions() {
   }
 }
 
+function buildGroup(group, query, renderItems) {
+  const section = document.createElement('div');
+  section.className = 'group';
+  const collapsed = !query && collapsedCategories.has(group.category);
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = 'group-header';
+  header.setAttribute('aria-expanded', String(!collapsed));
+  const chevron = document.createElement('span');
+  chevron.className = 'chevron';
+  chevron.textContent = '▸';
+  const title = document.createElement('span');
+  title.className = 'group-title';
+  title.textContent = group.category;
+  const count = document.createElement('span');
+  count.className = 'group-count';
+  count.textContent = group.exercises.length;
+  header.append(chevron, title, count);
+  const body = document.createElement('div');
+  body.className = 'group-body';
+  body.classList.toggle('hidden', collapsed);
+  header.addEventListener('click', () => {
+    const isCollapsed = body.classList.toggle('hidden');
+    header.setAttribute('aria-expanded', String(!isCollapsed));
+    if (isCollapsed) collapsedCategories.add(group.category);
+    else collapsedCategories.delete(group.category);
+  });
+  renderItems(body, group.exercises);
+  section.append(header, body);
+  return section;
+}
+
+function buildChip(ex) {
+  const label = document.createElement('label');
+  label.className = 'chip' + (pickerSelection.has(ex.id) ? ' selected' : '');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.value = ex.id;
+  const text = document.createElement('span');
+  text.textContent = ex.name;
+  label.append(input, text);
+  input.addEventListener('change', (ev) => {
+    if (ev.target.checked) pickerSelection.add(ex.id);
+    else pickerSelection.delete(ex.id);
+    label.classList.toggle('selected', ev.target.checked);
+    document.getElementById('ex-count').textContent = pickerSelection.size;
+  });
+  return label;
+}
+
 function renderPicker() {
   const picker = document.getElementById('exercise-picker');
   const empty = document.getElementById('picker-empty');
+  const noresult = document.getElementById('picker-noresult');
+  const query = document.getElementById('picker-search').value;
+  const visible = core.filterExercises(exercises, query);
   empty.classList.toggle('hidden', exercises.length > 0);
+  noresult.classList.toggle('hidden', exercises.length === 0 || visible.length > 0);
   picker.innerHTML = '';
-  for (const ex of exercises) {
-    const label = document.createElement('label');
-    label.className = 'chip' + (pickerSelection.has(ex.id) ? ' selected' : '');
-    label.innerHTML = `<input type="checkbox" value="${ex.id}"><span>${ex.name}</span>`;
-    label.querySelector('input').addEventListener('change', (ev) => {
-      if (ev.target.checked) pickerSelection.add(ex.id);
-      else pickerSelection.delete(ex.id);
-      label.classList.toggle('selected', ev.target.checked);
-      document.getElementById('ex-count').textContent = pickerSelection.size;
-    });
-    picker.appendChild(label);
+  for (const group of core.groupByCategory(visible)) {
+    picker.appendChild(buildGroup(group, query, (body, list) => {
+      for (const ex of list) body.appendChild(buildChip(ex));
+    }));
   }
   document.getElementById('ex-count').textContent = pickerSelection.size;
+}
+
+function buildExerciseRow(ex) {
+  const row = document.createElement('div');
+  row.className = 'list-item';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = ex.name;
+  input.maxLength = 60;
+  input.setAttribute('aria-label', 'Nom de l’exercice');
+  const previousName = ex.name;
+  input.addEventListener('change', () => {
+    const result = core.renameExercise(exercises, ex.id, input.value);
+    if (result.error) {
+      input.value = previousName;
+      return;
+    }
+    exercises = result.exercises;
+    storage.save(STORE_EXERCISES, exercises);
+    renderExercises();
+    renderPicker();
+    showToast('Exercice renommé');
+  });
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Catégorie de l’exercice');
+  populateCategorySelect(select);
+  select.value = ex.category;
+  select.addEventListener('change', () => {
+    exercises = core.setExerciseCategory(exercises, ex.id, select.value);
+    storage.save(STORE_EXERCISES, exercises);
+    renderExercises();
+    renderPicker();
+  });
+  const del = document.createElement('button');
+  del.className = 'btn small danger';
+  del.textContent = 'Supprimer';
+  del.addEventListener('click', () => {
+    exercises = core.deleteExercise(exercises, ex.id);
+    pickerSelection.delete(ex.id);
+    storage.save(STORE_EXERCISES, exercises);
+    renderExercises();
+    renderPicker();
+  });
+  row.append(input, select, del);
+  return row;
 }
 
 function renderExercises() {
   const list = document.getElementById('exercise-list');
   const empty = document.getElementById('exercises-empty');
+  const noresult = document.getElementById('exercises-noresult');
+  const query = document.getElementById('ex-search').value;
+  const visible = core.filterExercises(exercises, query);
   empty.classList.toggle('hidden', exercises.length > 0);
+  noresult.classList.toggle('hidden', exercises.length === 0 || visible.length > 0);
   list.innerHTML = '';
-  for (const ex of exercises) {
-    const row = document.createElement('div');
-    row.className = 'list-item';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = ex.name;
-    input.maxLength = 60;
-    input.setAttribute('aria-label', 'Nom de l’exercice');
-    const previousName = ex.name;
-    input.addEventListener('change', () => {
-      const result = core.renameExercise(exercises, ex.id, input.value);
-      if (result.error) {
-        input.value = previousName;
-        return;
-      }
-      exercises = result.exercises;
-      storage.save(STORE_EXERCISES, exercises);
-      renderExercises();
-      renderPicker();
-      showToast('Exercice renommé');
-    });
-    const del = document.createElement('button');
-    del.className = 'btn small danger';
-    del.textContent = 'Supprimer';
-    del.addEventListener('click', () => {
-      exercises = core.deleteExercise(exercises, ex.id);
-      pickerSelection.delete(ex.id);
-      storage.save(STORE_EXERCISES, exercises);
-      renderExercises();
-      renderPicker();
-    });
-    row.append(input, del);
-    list.appendChild(row);
+  for (const group of core.groupByCategory(visible)) {
+    list.appendChild(buildGroup(group, query, (body, exercisesInCategory) => {
+      for (const ex of exercisesInCategory) body.appendChild(buildExerciseRow(ex));
+    }));
   }
 }
 
@@ -143,6 +226,7 @@ function resetForm() {
   document.getElementById('f-work').value = '';
   document.getElementById('f-rest').value = '';
   document.getElementById('sheet-title').textContent = 'Nouvelle séance';
+  document.getElementById('picker-search').value = '';
   renderPicker();
 }
 
@@ -233,7 +317,8 @@ document.getElementById('sessions-list').addEventListener('click', (ev) => {
 document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const input = document.getElementById('f-ex-name');
-  const result = core.addExercise(exercises, input.value, uid);
+  const category = document.getElementById('f-ex-category').value;
+  const result = core.addExercise(exercises, input.value, uid, category);
   if (result.error) {
     showToast('Cet exercice existe déjà');
     return;
@@ -246,12 +331,17 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   showToast('Exercice ajouté');
 });
 
+document.getElementById('ex-search').addEventListener('input', renderExercises);
+document.getElementById('picker-search').addEventListener('input', renderPicker);
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
 
+populateCategorySelect(document.getElementById('f-ex-category'));
+
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
-  exercises = core.createExerciseBank(core.DEFAULT_EXERCISE_NAMES, uid);
+  exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);
   storage.save(STORE_EXERCISES, exercises);
 }
 

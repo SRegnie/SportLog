@@ -30,12 +30,15 @@
     </section>
 
     <section id="tab-exercises" class="panel">
-      <form id="exercise-form" class="inline-form">
+      <form id="exercise-form" class="add-form">
         <input type="text" id="f-ex-name" placeholder="Nom du nouvel exercice" required maxlength="60">
+        <select id="f-ex-category" aria-label="Catégorie du nouvel exercice"></select>
         <button type="submit" class="btn primary">Ajouter</button>
       </form>
+      <input type="search" id="ex-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
       <div id="exercise-list" class="list"></div>
       <p id="exercises-empty" class="empty hidden">La banque d'exercices est vide.</p>
+      <p id="exercises-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
     </section>
   </main>
 
@@ -82,8 +85,10 @@
         </div>
 
         <h2>Exercices <span id="ex-count" class="badge">0</span></h2>
+        <input type="search" id="picker-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
         <div id="exercise-picker" class="picker"></div>
         <p id="picker-empty" class="empty hidden">Aucun exercice dans la banque. Ajoutez-en dans l'onglet Exercices.</p>
+        <p id="picker-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
 
         <button type="submit" class="btn primary">Enregistrer la séance</button>
       </form>
