@@ -59,6 +59,23 @@ const core = (() => {
     restBetweenRounds: { min: 0, max: 120 },
   };
 
+  const GENERATOR_STEPS = {
+    exerciseCount: 1,
+    workTime: 5,
+    restTime: 5,
+    rounds: 1,
+    restBetweenRounds: 15,
+  };
+
+  const GENERATOR_OPTIONS = Object.fromEntries(
+    Object.entries(GENERATOR_LIMITS).map(([field, { min, max }]) => {
+      const step = GENERATOR_STEPS[field];
+      const options = [];
+      for (let value = min; value <= max; value += step) options.push(value);
+      return [field, options];
+    })
+  );
+
   const DEFAULT_EXERCISES = [
     { name: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
     { name: 'Ciseaux abdominaux', category: 'Abdominaux / sangle abdominale' },
@@ -422,6 +439,7 @@ const core = (() => {
     DEFAULT_EXERCISES,
     SESSION_STYLES,
     GENERATOR_LIMITS,
+    GENERATOR_OPTIONS,
     validateSession,
     nextSessionNumber,
     addSession,
