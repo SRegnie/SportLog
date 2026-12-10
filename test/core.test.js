@@ -639,7 +639,8 @@ describe('generating a session', () => {
     if (!core) return notImplemented();
     const result = core.generateSessionExercises(bank, 5, 'core');
     assert.equal(result.length, 5);
-    assert.equal(result[0].category, 'Abdominaux / sangle abdominale');
+    const last = result[result.length - 1];
+    assert.equal(last.category, 'Abdominaux / sangle abdominale');
     assert.equal(new Set(result.map((e) => e.id)).size, 5);
   });
 
@@ -654,12 +655,96 @@ describe('generating a session', () => {
     assert.equal(bank.length, 8);
   });
 
+  it('returns the picked exercises in coach order', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper');
+    assert.equal(result[0].category, 'Épaules');
+  });
+
   it('is deterministic for a given random source', () => {
     if (!core) return notImplemented();
     const random = () => 0.42;
     const a = core.generateSessionExercises(bank, 4, 'upper', random);
     const b = core.generateSessionExercises(bank, 4, 'upper', random);
     assert.deepEqual(a, b);
+  });
+});
+
+describe('ordering a generated session like a coach', () => {
+  const bank = [
+    { id: 'a1', name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+    { id: 'c1', name: 'Burpees', category: 'Cardio / conditionnement' },
+    { id: 's1', name: 'Squats', category: 'Quadriceps' },
+    { id: 'e1', name: 'Pompes', category: 'Épaules' },
+    { id: 'b1', name: 'Curl biceps', category: 'Biceps' },
+    { id: 'a2', name: 'Crunches', category: 'Abdominaux / sangle abdominale' },
+    { id: 'e2', name: 'Développé épaules', category: 'Épaules' },
+    { id: 't1', name: 'Dips', category: 'Triceps' },
+  ];
+
+  const families = (list) => list.map((e) => core.muscleFamilyOf(e.category));
+
+  it('starts with cardio to warm up and raise the heart rate', () => {
+    if (!core) return notImplemented();
+    const result = core.orderSessionExercises(bank);
+    assert.equal(result[0].name, 'Burpees');
+  });
+
+  it('follows cardio with the big compound lifts', () => {
+    if (!core) return notImplemented();
+    const result = core.orderSessionExercises(bank);
+    assert.equal(result[1].name, 'Squats');
+  });
+
+  it('places the abs at the end and keeps them together on the floor', () => {
+    if (!core) return notImplemented();
+    const result = core.orderSessionExercises(bank);
+    const absIndexes = result
+      .map((e, i) => (e.category === 'Abdominaux / sangle abdominale' ? i : null))
+      .filter((i) => i !== null);
+    assert.deepEqual(absIndexes, [result.length - 2, result.length - 1]);
+  });
+
+  it('starts with the shoulders before the rest of the arm', () => {
+    if (!core) return notImplemented();
+    const result = core.orderSessionExercises(bank);
+    assert.ok(result.findIndex((e) => e.category === 'Épaules') < result.findIndex((e) => e.category === 'Biceps'));
+  });
+
+  it('never chains more than two exercises of the same muscle family', () => {
+    if (!core) return notImplemented();
+    const result = core.orderSessionExercises(bank);
+    const seq = families(result);
+    for (let i = 2; i < seq.length; i++) {
+      assert.ok(seq[i] !== seq[i - 1] || seq[i] !== seq[i - 2], `three ${seq[i]} in a row at ${i}`);
+    }
+  });
+
+  it('does not mutate the given list', () => {
+    if (!core) return notImplemented();
+    const copy = [...bank];
+    core.orderSessionExercises(bank);
+    assert.deepEqual(bank, copy);
+  });
+
+  it('is deterministic', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.orderSessionExercises(bank), core.orderSessionExercises(bank));
+  });
+
+  it('returns an empty list for an empty pick', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.orderSessionExercises([]), []);
+  });
+
+  it('keeps a core-only session intact since every exercise is on the floor', () => {
+    if (!core) return notImplemented();
+    const absOnly = [
+      { id: 'a1', name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+      { id: 'a2', name: 'Crunches', category: 'Abdominaux / sangle abdominale' },
+      { id: 'a3', name: 'Russian twists', category: 'Abdominaux / sangle abdominale' },
+    ];
+    assert.deepEqual(core.orderSessionExercises(absOnly), absOnly);
   });
 });
 
