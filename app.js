@@ -12,8 +12,12 @@ const ERROR_MESSAGES = {
 };
 
 const storage = core.createStorage(localStorage);
+const storedExercises = storage.load(STORE_EXERCISES, []);
 let sessions = storage.load(STORE_SESSIONS, []);
-let exercises = core.normalizeExercises(storage.load(STORE_EXERCISES, []));
+let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, uid);
+if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
+  storage.save(STORE_EXERCISES, exercises);
+}
 let editingId = null;
 let pickerSelection = new Set();
 let collapsedCategories = new Set();
@@ -333,6 +337,14 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
 
 document.getElementById('ex-search').addEventListener('input', renderExercises);
 document.getElementById('picker-search').addEventListener('input', renderPicker);
+
+document.getElementById('restore-defaults').addEventListener('click', () => {
+  exercises = core.mergeExerciseBank(exercises, core.DEFAULT_EXERCISES, uid);
+  storage.save(STORE_EXERCISES, exercises);
+  renderExercises();
+  renderPicker();
+  showToast('Exercices par défaut restaurés');
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
