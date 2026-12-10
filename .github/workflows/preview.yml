@@ -2,7 +2,6 @@ name: Preview
 
 on:
   push:
-    branches-ignore: [main]
   delete:
 
 permissions:
@@ -28,7 +27,11 @@ jobs:
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          TARGET="preview/${BRANCH}"
+          if [ "$BRANCH" = "main" ]; then
+            TARGET="."
+          else
+            TARGET="preview/${BRANCH}"
+          fi
           if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gh-pages >/dev/null 2>&1; then
             git clone --depth 1 --branch gh-pages "https://x-access-token:${TOKEN}@github.com/${REPO}.git" site
           else
@@ -41,13 +44,13 @@ jobs:
             rm -rf "$TARGET/$f"
             cp -r "../$f" "$TARGET/"
           done
-          if [ ! -f index.html ]; then
+          if [ "$TARGET" != "." ] && [ ! -f index.html ]; then
             for f in $SITE_FILES; do cp -r "../$f" ./; done
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Preview for ${BRANCH}" --allow-empty
+          git commit -m "Deploy ${BRANCH}" --allow-empty
           git push -u origin gh-pages
 
   cleanup:
