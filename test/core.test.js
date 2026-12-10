@@ -180,6 +180,40 @@ describe('exercise bank', () => {
       const bank = core.createExerciseBank(['Pompes'], () => 'x');
       assert.equal(core.addExercise(bank, '  pompes  ', () => 'y').error, 'DUPLICATE');
     });
+
+    it('stores the given category', () => {
+      if (!core) return notImplemented();
+      const bank = core.createExerciseBank(['Pompes'], () => 'x');
+      const result = core.addExercise(bank, 'Burpees', () => 'y', 'Cardio / conditionnement');
+      assert.equal(result.exercises.find((e) => e.name === 'Burpees').category, 'Cardio / conditionnement');
+    });
+
+    it('falls back to the unclassified category when none is given', () => {
+      if (!core) return notImplemented();
+      const bank = core.createExerciseBank(['Pompes'], () => 'x');
+      const result = core.addExercise(bank, 'Burpees', () => 'y');
+      assert.equal(result.exercises.find((e) => e.name === 'Burpees').category, core.UNCLASSIFIED_CATEGORY);
+    });
+  });
+
+  describe('changing the category of an exercise', () => {
+    it('updates only the target exercise', () => {
+      if (!core) return notImplemented();
+      const bank = [
+        { id: 'a', name: 'Pompes', category: 'Pectoraux' },
+        { id: 'b', name: 'Squats', category: 'Quadriceps' },
+      ];
+      const result = core.setExerciseCategory(bank, 'a', 'Épaules');
+      assert.equal(result[0].category, 'Épaules');
+      assert.equal(result[1].category, 'Quadriceps');
+    });
+
+    it('leaves the list unchanged when the id does not exist', () => {
+      if (!core) return notImplemented();
+      const bank = [{ id: 'a', name: 'Pompes', category: 'Pectoraux' }];
+      const result = core.setExerciseCategory(bank, 'unknown', 'Épaules');
+      assert.equal(result[0].category, 'Pectoraux');
+    });
   });
 
   describe('renaming an exercise', () => {
@@ -206,12 +240,222 @@ describe('exercise bank', () => {
   });
 
   describe('default bank', () => {
-    it('provides twenty pre-filled exercises with ids', () => {
+    it('provides pre-filled categorized exercises with ids', () => {
       if (!core) return notImplemented();
-      const bank = core.createExerciseBank(core.DEFAULT_EXERCISE_NAMES, () => 'id');
-      assert.equal(bank.length, 20);
-      assert.deepEqual(bank[0], { id: 'id', name: core.DEFAULT_EXERCISE_NAMES[0] });
+      const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id');
+      assert.ok(bank.length > 100);
+      assert.deepEqual(bank[0], {
+        id: 'id',
+        name: core.DEFAULT_EXERCISES[0].name,
+        category: core.DEFAULT_EXERCISES[0].category,
+      });
     });
+
+    it('only uses known categories and unique names', () => {
+      if (!core) return notImplemented();
+      const known = [...core.EXERCISE_CATEGORIES, core.UNCLASSIFIED_CATEGORY];
+      const names = new Set();
+      for (const { name, category } of core.DEFAULT_EXERCISES) {
+        assert.ok(known.includes(category), `unknown category for ${name}: ${category}`);
+        assert.ok(!names.has(name.toLowerCase()), `duplicate name: ${name}`);
+        names.add(name.toLowerCase());
+      }
+    });
+  });
+});
+
+describe('exercise categories', () => {
+  it('exposes the fixed list of categories', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.EXERCISE_CATEGORIES.length >= 10);
+    assert.equal(core.EXERCISE_CATEGORIES.includes('Abdominaux / sangle abdominale'), true);
+    assert.equal(core.EXERCISE_CATEGORIES.includes('Triceps'), true);
+  });
+
+  it('has a dedicated unclassified category', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.UNCLASSIFIED_CATEGORY, 'Non classé');
+  });
+});
+
+describe('migrating the exercise bank to categories', () => {
+  it('gives the unclassified category to exercises without one', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pompes' }];
+    const result = core.normalizeExercises(bank);
+    assert.equal(result[0].category, core.UNCLASSIFIED_CATEGORY);
+  });
+
+  it('keeps an existing known category', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pompes', category: 'Pectoraux' }];
+    const result = core.normalizeExercises(bank);
+    assert.equal(result[0].category, 'Pectoraux');
+  });
+
+  it('replaces an unknown category by the unclassified one', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pompes', category: 'Inconnu' }];
+    const result = core.normalizeExercises(bank);
+    assert.equal(result[0].category, core.UNCLASSIFIED_CATEGORY);
+  });
+
+  it('does not mutate the original list', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pompes' }];
+    core.normalizeExercises(bank);
+    assert.equal(bank[0].category, undefined);
+  });
+});
+
+describe('restoring the default exercises', () => {
+  const defaults = [
+    { name: 'Pompes / à genou', category: 'Épaules' },
+    { name: 'Corde à sauter', category: 'Cardio / conditionnement' },
+  ];
+  const idGenerator = () => {
+    let n = 0;
+    return () => `n${n++}`;
+  };
+
+  it('adds the missing default exercises with their category', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Squats', category: 'Quadriceps' }];
+    const result = core.mergeExerciseBank(bank, defaults, idGenerator());
+    assert.deepEqual(result.map((e) => e.name), ['Squats', 'Pompes / à genou', 'Corde à sauter']);
+    const added = result.find((e) => e.name === 'Corde à sauter');
+    assert.equal(added.category, 'Cardio / conditionnement');
+    assert.equal(added.id, 'n1');
+  });
+
+  it('does not duplicate an existing exercise ignoring case and accents', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'corde a sauter', category: core.UNCLASSIFIED_CATEGORY }];
+    const result = core.mergeExerciseBank(bank, defaults, idGenerator());
+    assert.deepEqual(result.map((e) => e.name), ['corde a sauter', 'Pompes / à genou']);
+  });
+
+  it('keeps the ids of existing exercises', () => {
+    if (!core) return notImplemented();
+    const bank = [
+      { id: 'a', name: 'Pompes / à genou', category: 'Épaules' },
+      { id: 'b', name: 'Corde à sauter', category: 'Cardio / conditionnement' },
+    ];
+    const result = core.mergeExerciseBank(bank, defaults, idGenerator());
+    assert.deepEqual(result.map((e) => e.id), ['a', 'b']);
+  });
+
+  it('does not mutate the original list', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Squats', category: 'Quadriceps' }];
+    core.mergeExerciseBank(bank, defaults, idGenerator());
+    assert.equal(bank.length, 1);
+  });
+});
+
+describe('upgrading a legacy uncategorized bank', () => {
+  const defaults = [
+    { name: 'Burpees', category: 'Cardio / conditionnement' },
+    { name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+  ];
+
+  it('brings in the default exercises and keeps uncategorized extras', () => {
+    if (!core) return notImplemented();
+    const bank = [
+      { id: 'a', name: 'Burpees' },
+      { id: 'b', name: 'Exo maison' },
+    ];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    const names = result.map((e) => e.name);
+    assert.ok(names.includes('Burpees'));
+    assert.ok(names.includes('Planche'));
+    assert.ok(names.includes('Exo maison'));
+    assert.equal(result.find((e) => e.name === 'Planche').category, 'Abdominaux / sangle abdominale');
+    assert.equal(result.find((e) => e.name === 'Exo maison').category, core.UNCLASSIFIED_CATEGORY);
+  });
+
+  it('does not duplicate legacy exercises matching a default ignoring case and accents', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'burpees' }];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.equal(result.filter((e) => e.name.toLowerCase() === 'burpees').length, 1);
+  });
+
+  it('leaves an already categorized bank untouched apart from normalization', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pompes', category: 'Pectoraux' }];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.deepEqual(result, bank);
+  });
+});
+
+describe('grouping exercises by category', () => {
+  const bank = [
+    { id: '1', name: 'Squats', category: 'Quadriceps' },
+    { id: '2', name: 'Pompes', category: 'Pectoraux' },
+    { id: '3', name: 'Corde à sauter', category: 'Cardio / conditionnement' },
+    { id: '4', name: 'Burpees', category: 'Cardio / conditionnement' },
+    { id: '5', name: 'Exo maison', category: core.UNCLASSIFIED_CATEGORY },
+  ];
+
+  it('returns one group per used category, sorted A to Z', () => {
+    if (!core) return notImplemented();
+    const result = core.groupByCategory(bank);
+    assert.deepEqual(
+      result.map((g) => g.category),
+      ['Cardio / conditionnement', 'Pectoraux', 'Quadriceps', core.UNCLASSIFIED_CATEGORY]
+    );
+  });
+
+  it('sorts exercises alphabetically inside each group', () => {
+    if (!core) return notImplemented();
+    const cardio = core.groupByCategory(bank).find((g) => g.category === 'Cardio / conditionnement');
+    assert.deepEqual(cardio.exercises.map((e) => e.name), ['Burpees', 'Corde à sauter']);
+  });
+
+  it('always puts the unclassified group last', () => {
+    if (!core) return notImplemented();
+    const result = core.groupByCategory(bank);
+    assert.equal(result[result.length - 1].category, core.UNCLASSIFIED_CATEGORY);
+  });
+
+  it('omits empty categories', () => {
+    if (!core) return notImplemented();
+    const categories = core.groupByCategory(bank).map((g) => g.category);
+    assert.equal(categories.includes('Biceps'), false);
+  });
+});
+
+describe('filtering exercises by name', () => {
+  const bank = [
+    { id: '1', name: 'Pompes / à genou', category: 'Pectoraux' },
+    { id: '2', name: 'Élévations latérales', category: 'Épaules' },
+    { id: '3', name: 'Squats sumo', category: 'Adducteurs' },
+  ];
+
+  it('matches ignoring case', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.filterExercises(bank, 'POMPES').map((e) => e.id), ['1']);
+  });
+
+  it('matches ignoring accents', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.filterExercises(bank, 'elevations').map((e) => e.id), ['2']);
+  });
+
+  it('matches a fragment of the name', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.filterExercises(bank, 'sumo').map((e) => e.id), ['3']);
+  });
+
+  it('returns nothing when no name matches', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.filterExercises(bank, 'zzz'), []);
+  });
+
+  it('returns everything for an empty query', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.filterExercises(bank, '   ').length, 3);
   });
 });
 
