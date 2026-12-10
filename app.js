@@ -449,13 +449,6 @@ document.getElementById('gen-retry').addEventListener('click', () => {
 
 document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
 
-document.getElementById('restore-defaults').addEventListener('click', () => {
-  exercises = core.mergeExerciseBank(exercises, core.DEFAULT_EXERCISES, uid);
-  storage.save(STORE_EXERCISES, exercises);
-  renderExercises();
-  showToast('Exercices par défaut restaurés');
-});
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
