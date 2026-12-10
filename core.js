@@ -18,6 +18,47 @@ const core = (() => {
 
   const UNCLASSIFIED_CATEGORY = 'Non classé';
 
+  const SESSION_STYLES = {
+    upper: {
+      label: 'Haut du corps',
+      categories: ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Biceps', 'Triceps', 'Trapèzes', 'Avant-bras / Poigne'],
+    },
+    lower: {
+      label: 'Bas du corps',
+      categories: ['Quadriceps', 'Adducteurs', 'Fessiers'],
+    },
+    core: {
+      label: 'Core training',
+      categories: ['Abdominaux / sangle abdominale'],
+    },
+    full: {
+      label: 'Full body',
+      categories: [
+        'Abdominaux / sangle abdominale',
+        'Adducteurs',
+        'Avant-bras / Poigne',
+        'Biceps',
+        'Cardio / conditionnement',
+        'Dos / dorsaux',
+        'Épaules',
+        'Fessiers',
+        'Pectoraux',
+        'Quadriceps',
+        'Trapèzes',
+        'Triceps',
+        'Complets / full body',
+      ],
+    },
+  };
+
+  const GENERATOR_LIMITS = {
+    exerciseCount: { min: 2, max: 30 },
+    workTime: { min: 10, max: 45 },
+    restTime: { min: 0, max: 30 },
+    rounds: { min: 1, max: 10 },
+    restBetweenRounds: { min: 0, max: 120 },
+  };
+
   const DEFAULT_EXERCISES = [
     { name: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
     { name: 'Ciseaux abdominaux', category: 'Abdominaux / sangle abdominale' },
@@ -231,6 +272,75 @@ const core = (() => {
     return exercises.filter((e) => stripAccents(e.name.toLowerCase()).includes(needle));
   }
 
+  function validateGeneratorParams(params) {
+    const ERROR_CODES = {
+      exerciseCount: 'GENERATOR_EXERCISE_COUNT',
+      workTime: 'GENERATOR_WORK_TIME',
+      restTime: 'GENERATOR_REST',
+      rounds: 'GENERATOR_ROUNDS',
+      restBetweenRounds: 'GENERATOR_ROUND_REST',
+    };
+    const errors = [];
+    for (const [field, limits] of Object.entries(GENERATOR_LIMITS)) {
+      const value = params[field];
+      if (!Number.isInteger(value) || value < limits.min || value > limits.max) {
+        errors.push(ERROR_CODES[field]);
+      }
+    }
+    if (!SESSION_STYLES[params.style]) errors.push('GENERATOR_STYLE');
+    return errors;
+  }
+
+  function shuffle(list, random) {
+    const result = [...list];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function generateSessionExercises(exercises, count, styleId, random = Math.random) {
+    const style = SESSION_STYLES[styleId];
+    if (!style) return [];
+    const pool = exercises.filter((e) => style.categories.includes(e.category));
+    const extras = exercises.filter((e) => !style.categories.includes(e.category));
+    const picked = [];
+    const chosen = new Set();
+    const groups = shuffle(
+      style.categories
+        .map((category) => shuffle(pool.filter((e) => e.category === category), random))
+        .filter((g) => g.length > 0),
+      random
+    );
+    let exhausted = false;
+    while (picked.length < count && !exhausted) {
+      exhausted = true;
+      for (const group of groups) {
+        const next = group.find((e) => !chosen.has(e.id));
+        if (next) {
+          chosen.add(next.id);
+          picked.push(next);
+          exhausted = false;
+          if (picked.length === count) break;
+        }
+      }
+    }
+    for (const ex of shuffle(extras, random)) {
+      if (picked.length === count) break;
+      if (!chosen.has(ex.id)) {
+        chosen.add(ex.id);
+        picked.push(ex);
+      }
+    }
+    return picked;
+  }
+
+  function estimateSessionDuration({ exerciseCount, workTime, restTime, rounds, restBetweenRounds }) {
+    const totalSeconds = rounds * exerciseCount * (workTime + restTime) + (rounds - 1) * restBetweenRounds;
+    return Math.max(1, Math.ceil(totalSeconds / 60));
+  }
+
   function createExerciseBank(definitions, generateId) {
     return definitions.map((entry) => {
       const { name, category } = typeof entry === 'string' ? { name: entry } : entry;
@@ -310,6 +420,8 @@ const core = (() => {
     EXERCISE_CATEGORIES,
     UNCLASSIFIED_CATEGORY,
     DEFAULT_EXERCISES,
+    SESSION_STYLES,
+    GENERATOR_LIMITS,
     validateSession,
     nextSessionNumber,
     addSession,
@@ -321,6 +433,9 @@ const core = (() => {
     mergeExerciseBank,
     groupByCategory,
     filterExercises,
+    validateGeneratorParams,
+    generateSessionExercises,
+    estimateSessionDuration,
     createExerciseBank,
     addExercise,
     renameExercise,

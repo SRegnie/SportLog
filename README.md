@@ -6,8 +6,9 @@ All data stays on your phone (browser local storage). No account, no server.
 
 ## Features
 
-- **Sessions**: history of logged workouts with edit and delete; a floating **+** button in the bottom-right corner opens the workout form in a bottom sheet, without leaving the screen.
+- **Séance**: a simple, clean generator screen. Set the number of exercises (2–30), exercise duration (10–45 s), rest between exercises (0–30 s), number of rounds (1–10) and rest between rounds (0–120 s), pick a style (haut du corps, bas du corps, core training, full body) and press « Crée ma séance ». The workout is drawn from the exercise bank's matching categories and shown on a recap screen (parameters plus each exercise with its category), with « Relancer » to redraw and « C'est parti ! » to log it straight into the history.
 - **Exercises**: a categorized bank of 115+ pre-filled exercises (14 categories) you can rename, recategorize, delete or extend. Exercises are grouped by category, sorted A to Z, with quick search (ignores case and accents) and collapsible category sections, both in the Exercises tab and in the session form's exercise picker. On the Exercises tab the **+** button opens a bottom sheet to add an exercise (name + category). A legacy uncategorized bank is upgraded on load (defaults merged in, extras kept under « Non classé »), and a « Restaurer les exercices par défaut » button re-adds any missing default at any time.
+- **Historique**: history of logged workouts with edit and delete; a floating **+** button in the bottom-right corner opens the workout form in a bottom sheet, without leaving the screen.
 
 ## Install on your phone
 
@@ -50,7 +51,7 @@ GitHub Pages must use the `gh-pages` branch as source (Settings → Pages → De
 ## Structure
 
 - `core.js` — tested business logic (validation, session and exercise operations, formatting, storage)
-- `index.html` — UI (two tabs and a bottom sheet)
+- `index.html` — UI (three tabs and bottom sheets)
 - `styles.css` — mobile-first dark theme
 - `app.js` — DOM wiring, delegates all logic to `core.js`
 - `sw.js` — service worker (offline cache)

@@ -449,3 +449,32 @@ h2 {
   padding: 0;
   font-size: 1rem;
 }
+
+.generated-exercise {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+
+.generated-exercise + .generated-exercise {
+  border-top: 1px solid var(--border);
+}
+
+.ex-order { color: var(--text-dim); font-size: 0.85rem; }
+
+.ex-name { flex: 1; color: var(--text); font-weight: 600; font-size: 0.9rem; }
+
+.ex-category {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#generator-result .card { margin-bottom: 0.9rem; }

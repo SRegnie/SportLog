@@ -459,6 +459,183 @@ describe('filtering exercises by name', () => {
   });
 });
 
+describe('workout styles', () => {
+  it('exposes the four selectable styles with their French label', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(Object.keys(core.SESSION_STYLES), ['upper', 'lower', 'core', 'full']);
+    assert.equal(core.SESSION_STYLES.upper.label, 'Haut du corps');
+    assert.equal(core.SESSION_STYLES.lower.label, 'Bas du corps');
+    assert.equal(core.SESSION_STYLES.core.label, 'Core training');
+    assert.equal(core.SESSION_STYLES.full.label, 'Full body');
+  });
+
+  it('maps each style to known exercise categories', () => {
+    if (!core) return notImplemented();
+    for (const style of Object.values(core.SESSION_STYLES)) {
+      assert.ok(style.categories.length > 0);
+      for (const category of style.categories) {
+        assert.ok(
+          core.EXERCISE_CATEGORIES.includes(category),
+          `unknown category for style: ${category}`
+        );
+      }
+    }
+  });
+
+  it('targets the upper body for the upper style and the legs for the lower style', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.SESSION_STYLES.upper.categories.includes('Épaules'));
+    assert.ok(core.SESSION_STYLES.upper.categories.includes('Biceps'));
+    assert.ok(core.SESSION_STYLES.lower.categories.includes('Quadriceps'));
+    assert.ok(core.SESSION_STYLES.lower.categories.includes('Fessiers'));
+  });
+
+  it('targets the abs for the core style and the whole body for the full body style', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.SESSION_STYLES.core.categories, ['Abdominaux / sangle abdominale']);
+    assert.ok(core.SESSION_STYLES.full.categories.length > core.SESSION_STYLES.upper.categories.length);
+  });
+});
+
+describe('generator validation', () => {
+  const validParams = {
+    exerciseCount: 8,
+    workTime: 30,
+    restTime: 15,
+    rounds: 4,
+    restBetweenRounds: 60,
+    style: 'upper',
+  };
+
+  it('accepts a complete generator payload', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.validateGeneratorParams(validParams), []);
+  });
+
+  it('rejects an exercise count outside 2–30', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, exerciseCount: 1 }).includes('GENERATOR_EXERCISE_COUNT'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, exerciseCount: 31 }).includes('GENERATOR_EXERCISE_COUNT'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, exerciseCount: NaN }).includes('GENERATOR_EXERCISE_COUNT'));
+  });
+
+  it('rejects a work time outside 10–45 seconds', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, workTime: 9 }).includes('GENERATOR_WORK_TIME'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, workTime: 46 }).includes('GENERATOR_WORK_TIME'));
+  });
+
+  it('rejects a rest between exercises outside 0–30 seconds', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, restTime: -1 }).includes('GENERATOR_REST'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, restTime: 31 }).includes('GENERATOR_REST'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, restTime: 30 }).length === 0);
+  });
+
+  it('rejects a round count outside 1–10', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, rounds: 0 }).includes('GENERATOR_ROUNDS'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, rounds: 11 }).includes('GENERATOR_ROUNDS'));
+  });
+
+  it('rejects a rest between rounds outside 0–120 seconds', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, restBetweenRounds: -1 }).includes('GENERATOR_ROUND_REST'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, restBetweenRounds: 121 }).includes('GENERATOR_ROUND_REST'));
+    assert.ok(core.validateGeneratorParams({ ...validParams, restBetweenRounds: 120 }).length === 0);
+  });
+
+  it('rejects an unknown style', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateGeneratorParams({ ...validParams, style: 'legs' }).includes('GENERATOR_STYLE'));
+  });
+});
+
+describe('generating a session', () => {
+  const bank = [
+    { id: 'p1', name: 'Pompes', category: 'Épaules' },
+    { id: 'p2', name: 'Pike push-ups', category: 'Épaules' },
+    { id: 'p3', name: 'Curl biceps élastique', category: 'Biceps' },
+    { id: 'p4', name: 'Kick-back à l’élastique', category: 'Triceps' },
+    { id: 's1', name: 'Squats', category: 'Quadriceps' },
+    { id: 's2', name: 'Fentes sautées', category: 'Quadriceps' },
+    { id: 'f1', name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+    { id: 'm1', name: 'Posture de la prière', category: 'Mobilité / récupération' },
+  ];
+
+  it('returns exactly the requested number of exercises', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper');
+    assert.equal(result.length, 4);
+  });
+
+  it('only picks exercises from the style categories', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper');
+    for (const ex of result) {
+      assert.ok(core.SESSION_STYLES.upper.categories.includes(ex.category), `${ex.name} is out of style`);
+    }
+  });
+
+  it('never picks the same exercise twice when the pool is big enough', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper');
+    const ids = result.map((e) => e.id);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  it('spreads the picks across the style categories', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 3, 'upper');
+    assert.equal(new Set(result.map((e) => e.category)).size, 3);
+  });
+
+  it('completes with exercises from other categories when the style pool is too small', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 5, 'core');
+    assert.equal(result.length, 5);
+    assert.equal(result[0].category, 'Abdominaux / sangle abdominale');
+    assert.equal(new Set(result.map((e) => e.id)).size, 5);
+  });
+
+  it('returns an empty list when the bank is empty', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.generateSessionExercises([], 4, 'upper'), []);
+  });
+
+  it('does not mutate the bank', () => {
+    if (!core) return notImplemented();
+    core.generateSessionExercises(bank, 4, 'upper');
+    assert.equal(bank.length, 8);
+  });
+
+  it('is deterministic for a given random source', () => {
+    if (!core) return notImplemented();
+    const random = () => 0.42;
+    const a = core.generateSessionExercises(bank, 4, 'upper', random);
+    const b = core.generateSessionExercises(bank, 4, 'upper', random);
+    assert.deepEqual(a, b);
+  });
+});
+
+describe('estimating the duration of a generated session', () => {
+  it('adds work, rest and rest between rounds over all rounds', () => {
+    if (!core) return notImplemented();
+    const minutes = core.estimateSessionDuration({
+      exerciseCount: 8, workTime: 40, restTime: 20, rounds: 6, restBetweenRounds: 60,
+    });
+    assert.equal(minutes, 53);
+  });
+
+  it('rounds the total up to a whole minute', () => {
+    if (!core) return notImplemented();
+    const minutes = core.estimateSessionDuration({
+      exerciseCount: 2, workTime: 10, restTime: 0, rounds: 1, restBetweenRounds: 0,
+    });
+    assert.equal(minutes, 1);
+  });
+});
+
 describe('display formatting', () => {
   it('formats rest time in seconds below one minute', () => {
     if (!core) return notImplemented();

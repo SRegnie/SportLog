@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <header class="app-header">
@@ -19,12 +19,68 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="sessions" role="tab">Séances</button>
+    <button class="tab active" data-tab="session" role="tab">Séance</button>
     <button class="tab" data-tab="exercises" role="tab">Exercices</button>
+    <button class="tab" data-tab="sessions" role="tab">Historique</button>
   </nav>
 
   <main>
-    <section id="tab-sessions" class="panel active">
+    <section id="tab-session" class="panel active">
+      <form id="generator-form">
+        <div class="field-row">
+          <div class="field">
+            <label for="g-count">Nombre d'exercices</label>
+            <input type="number" id="g-count" min="2" max="30" required>
+          </div>
+          <div class="field">
+            <label for="g-work">Durée d'exercice (s)</label>
+            <input type="number" id="g-work" min="10" max="45" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="g-rest">Repos entre exercices (s)</label>
+            <input type="number" id="g-rest" min="0" max="30" required>
+          </div>
+          <div class="field">
+            <label for="g-rounds">Nombre de tours</label>
+            <input type="number" id="g-rounds" min="1" max="10" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="g-round-rest">Repos entre les tours (s)</label>
+          <input type="number" id="g-round-rest" min="0" max="120" required>
+        </div>
+
+        <div class="field">
+          <label for="g-style">Style de séance</label>
+          <select id="g-style" aria-label="Style de séance"></select>
+        </div>
+
+        <button type="submit" class="btn primary">Crée ma séance</button>
+      </form>
+
+      <div id="generator-result" class="hidden">
+        <article class="card">
+          <div class="card-header">
+            <span class="card-title">Ta séance</span>
+            <span class="card-date" id="gen-style-label"></span>
+          </div>
+          <div class="card-stats" id="gen-recap"></div>
+          <div class="card-exercises">
+            <div id="gen-exercise-list"></div>
+          </div>
+        </article>
+        <div class="sheet-actions">
+          <button id="gen-retry" class="btn ghost">Relancer</button>
+          <button id="gen-go" class="btn primary">C'est parti !</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-sessions" class="panel">
       <div id="sessions-list" class="cards"></div>
       <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.<br>Appuyez sur le bouton + pour démarrer.</p>
     </section>
@@ -121,7 +177,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="core.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
