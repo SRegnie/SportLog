@@ -24,7 +24,7 @@ body {
 }
 
 .app-header {
-  padding: 1.25rem 1rem 0.75rem;
+  padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem 0.75rem;
   text-align: center;
 }
 
@@ -43,7 +43,7 @@ body {
 .tabs {
   display: flex;
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top);
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   z-index: 10;
