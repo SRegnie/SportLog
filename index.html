@@ -10,7 +10,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
+
   <link rel="stylesheet" href="styles.css?v=29">
+
+
 </head>
 <body>
   <header class="app-header">
@@ -87,7 +90,7 @@
 
     <section id="tab-sessions" class="panel">
       <div id="sessions-list" class="cards"></div>
-      <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.<br>Appuyez sur le bouton + pour démarrer.</p>
+      <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.</p>
     </section>
 
     <section id="tab-exercises" class="panel">
@@ -101,61 +104,7 @@
     </section>
   </main>
 
-  <button id="fab" class="fab hidden" aria-label="Nouvelle séance">+</button>
-  <div id="session-overlay" class="overlay hidden">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <div class="sheet-header">
-        <h2 id="sheet-title">Nouvelle séance</h2>
-        <button id="close-sheet" class="btn small close" aria-label="Fermer">✕</button>
-      </div>
-      <form id="session-form">
-        <div class="field-row">
-          <div class="field">
-            <label for="f-date">Date</label>
-            <input type="date" id="f-date" required>
-          </div>
-          <div class="field small">
-            <label for="f-number">N° de séance</label>
-            <input type="number" id="f-number" min="1" required>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="f-rounds">Nombre de tours</label>
-            <input type="number" id="f-rounds" min="1" required>
-          </div>
-          <div class="field">
-            <label for="f-duration">Durée (min)</label>
-            <input type="number" id="f-duration" min="1" required>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="f-work">Temps d'exercice (s)</label>
-            <input type="number" id="f-work" min="1" required>
-          </div>
-          <div class="field">
-            <label for="f-rest">Temps de repos (s)</label>
-            <input type="number" id="f-rest" min="0" required>
-          </div>
-        </div>
-
-        <h2>Exercices <span id="ex-count" class="badge">0</span></h2>
-        <div class="search-box">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="search" id="picker-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
-        </div>
-        <div id="exercise-picker" class="picker"></div>
-        <p id="picker-empty" class="empty hidden">Aucun exercice dans la banque. Ajoutez-en dans l'onglet Exercices.</p>
-        <p id="picker-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
-
-        <button type="submit" class="btn primary">Enregistrer la séance</button>
-      </form>
-    </div>
-  </div>
-
+  <button id="fab" class="fab hidden" aria-label="Nouvel exercice">+</button>
   <div id="exercise-overlay" class="overlay hidden">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exercise-sheet-title">
       <div class="sheet-header">

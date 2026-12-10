@@ -24,7 +24,7 @@ body {
 }
 
 .app-header {
-  padding: 1.25rem 1rem 0.75rem;
+  padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem 0.75rem;
   text-align: center;
 }
 
@@ -43,7 +43,7 @@ body {
 .tabs {
   display: flex;
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top);
   background: var(--bg);
   border-bottom: 1px solid var(--border);
   z-index: 10;
@@ -102,9 +102,9 @@ main {
   margin-bottom: 0.5rem;
 }
 
-.card-title { font-size: 1.05rem; font-weight: 700; }
+.card-title { font-size: 1.125rem; font-weight: 700; }
 
-.card-date { color: var(--text-dim); font-size: 0.85rem; }
+.card-date { color: var(--text-dim); font-size: 0.875rem; }
 
 .card-stats {
   display: flex;
@@ -113,25 +113,25 @@ main {
   margin-bottom: 0.6rem;
 }
 
-.stat { font-size: 0.85rem; color: var(--text-dim); }
+.stat { font-size: 0.875rem; color: var(--text-dim); }
 .stat b { color: var(--text); font-weight: 600; }
 
 .card-exercises {
   border-top: 1px solid var(--border);
-  padding-top: 0.6rem;
-  font-size: 0.85rem;
+  padding-top: 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: var(--text-dim);
 }
 
-.card-exercises b { color: var(--text); font-weight: 600; }
+.card-exercise-list { list-style: none; }
+
+.card-exercise-list li { color: var(--text); font-weight: 600; }
 
 .card-actions { margin-top: 0.6rem; display: flex; gap: 0.5rem; justify-content: flex-end; }
 
 .field-row { display: flex; gap: 0.75rem; }
 .field-row .field { flex: 1; }
-.field-row .field.small { flex: 0 0 110px; }
-
 .field {
   display: flex;
   flex-direction: column;
@@ -176,23 +176,6 @@ input:focus {
 h2 {
   font-size: 1rem;
   margin: 1.2rem 0 0.6rem;
-}
-
-.badge {
-  display: inline-block;
-  background: var(--accent);
-  color: var(--bg);
-  border-radius: 999px;
-  font-size: 0.75rem;
-  padding: 0.1rem 0.55rem;
-  vertical-align: middle;
-}
-
-.picker {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1.2rem;
 }
 
 .search { margin-bottom: 0.9rem; }
@@ -261,36 +244,7 @@ h2 {
 
 .group-body { padding: 0.6rem 0.8rem 0.8rem; }
 
-#exercise-picker .group-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 #exercise-list .group-body { padding: 0.4rem 0.5rem 0.6rem; }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.8rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.9rem;
-  color: var(--text-dim);
-  cursor: pointer;
-  user-select: none;
-  transition: all 0.15s;
-}
-
-.chip input { display: none; }
-
-.chip.selected {
-  background: var(--accent-dark);
-  border-color: var(--accent);
-  color: var(--text);
-}
 
 .btn {
   padding: 0.75rem 1rem;
@@ -393,6 +347,14 @@ h2 {
   color: var(--text-dim);
   padding: 2rem 1rem;
   line-height: 1.6;
+}
+
+#sessions-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .toast {
@@ -509,18 +471,7 @@ h2 {
 
 #generator-result .card { margin-bottom: 0.9rem; }
 
-#generator-result .card-title { font-size: 1.125rem; }
-
-#generator-result .card-date { font-size: 0.875rem; }
-
 #generator-result .card-stats { margin-bottom: 0.8rem; }
-
-#generator-result .stat { font-size: 0.875rem; }
-
-#generator-result .card-exercises {
-  font-size: 0.875rem;
-  padding-top: 0.7rem;
-}
 
 .recap-actions {
   display: flex;
