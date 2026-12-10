@@ -105,7 +105,7 @@ function buildGroup(group, query, renderItems, groupState) {
   const collapsed = !query
     && (groupState.overrides.has(group.category)
       ? groupState.overrides.get(group.category)
-      : groupState.defaultCollapsed);
+      : groupState.defaultCollapsed && !(groupState.expandIf && groupState.expandIf(group)));
   const header = document.createElement('button');
   header.type = 'button';
   header.className = 'group-header';
@@ -163,7 +163,11 @@ function renderPicker() {
   for (const group of core.groupByCategory(visible)) {
     picker.appendChild(buildGroup(group, query, (body, list) => {
       for (const ex of list) body.appendChild(buildChip(ex));
-    }, { overrides: pickerGroupState, defaultCollapsed: false }));
+    }, {
+      overrides: pickerGroupState,
+      defaultCollapsed: true,
+      expandIf: (g) => g.exercises.some((e) => pickerSelection.has(e.id)),
+    }));
   }
   document.getElementById('ex-count').textContent = pickerSelection.size;
 }
