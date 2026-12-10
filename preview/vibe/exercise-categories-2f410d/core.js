@@ -186,6 +186,28 @@ const core = (() => {
     }));
   }
 
+  function sameName(a, b) {
+    return stripAccents(a.trim().toLowerCase()) === stripAccents(b.trim().toLowerCase());
+  }
+
+  function mergeExerciseBank(exercises, defaults, generateId) {
+    const merged = [...exercises];
+    for (const definition of defaults) {
+      if (!merged.some((e) => sameName(e.name, definition.name))) {
+        merged.push({ id: generateId(), name: definition.name, category: definition.category });
+      }
+    }
+    return merged;
+  }
+
+  function migrateExercises(exercises, defaults, generateId) {
+    const known = [...EXERCISE_CATEGORIES, UNCLASSIFIED_CATEGORY];
+    const wasLegacy = !exercises.some((e) => known.includes(e.category));
+    let migrated = normalizeExercises(exercises);
+    if (wasLegacy) migrated = mergeExerciseBank(migrated, defaults, generateId);
+    return migrated;
+  }
+
   function groupByCategory(exercises) {
     const groups = new Map();
     for (const ex of exercises) {
@@ -295,6 +317,8 @@ const core = (() => {
     deleteSession,
     sortSessions,
     normalizeExercises,
+    migrateExercises,
+    mergeExerciseBank,
     groupByCategory,
     filterExercises,
     createExerciseBank,
