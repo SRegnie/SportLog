@@ -20,17 +20,33 @@
 
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="sessions" role="tab">Séances</button>
-    <button class="tab" data-tab="new" role="tab">+ Séance</button>
     <button class="tab" data-tab="exercises" role="tab">Exercices</button>
   </nav>
 
   <main>
     <section id="tab-sessions" class="panel active">
       <div id="sessions-list" class="cards"></div>
-      <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.<br>Appuyez sur « + Séance » pour démarrer.</p>
+      <p id="sessions-empty" class="empty hidden">Aucune séance enregistrée.<br>Appuyez sur le bouton + pour démarrer.</p>
     </section>
 
-    <section id="tab-new" class="panel">
+    <section id="tab-exercises" class="panel">
+      <form id="exercise-form" class="inline-form">
+        <input type="text" id="f-ex-name" placeholder="Nom du nouvel exercice" required maxlength="60">
+        <button type="submit" class="btn primary">Ajouter</button>
+      </form>
+      <div id="exercise-list" class="list"></div>
+      <p id="exercises-empty" class="empty hidden">La banque d'exercices est vide.</p>
+    </section>
+  </main>
+
+  <button id="fab" class="fab" aria-label="Nouvelle séance">+</button>
+
+  <div id="session-overlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-header">
+        <h2 id="sheet-title">Nouvelle séance</h2>
+        <button id="close-sheet" class="btn small close" aria-label="Fermer">✕</button>
+      </div>
       <form id="session-form">
         <div class="field-row">
           <div class="field">
@@ -70,22 +86,13 @@
         <p id="picker-empty" class="empty hidden">Aucun exercice dans la banque. Ajoutez-en dans l'onglet Exercices.</p>
 
         <button type="submit" class="btn primary">Enregistrer la séance</button>
-        <button type="button" id="cancel-edit" class="btn ghost hidden">Annuler la modification</button>
       </form>
-    </section>
-
-    <section id="tab-exercises" class="panel">
-      <form id="exercise-form" class="inline-form">
-        <input type="text" id="f-ex-name" placeholder="Nom du nouvel exercice" required maxlength="60">
-        <button type="submit" class="btn primary">Ajouter</button>
-      </form>
-      <div id="exercise-list" class="list"></div>
-      <p id="exercises-empty" class="empty hidden">La banque d'exercices est vide.</p>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
