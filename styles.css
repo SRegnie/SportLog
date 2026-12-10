@@ -173,6 +173,7 @@ h2 {
 .search-box {
   position: relative;
   display: block;
+  margin-bottom: 0.9rem;
 }
 
 .search-box svg {
@@ -186,7 +187,7 @@ h2 {
 }
 
 .search-box input[type="search"] {
-  margin-bottom: 0.9rem;
+  margin-bottom: 0;
   padding-left: 2.5rem;
 }
 
