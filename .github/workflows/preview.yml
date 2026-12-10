@@ -1,0 +1,75 @@
+name: Preview
+
+on:
+  push:
+    branches-ignore: [main]
+  delete:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-${{ github.event_name }}-${{ github.ref_name || github.event.ref }}
+  cancel-in-progress: true
+
+env:
+  SITE_FILES: "index.html styles.css core.js app.js sw.js manifest.webmanifest icons"
+
+jobs:
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish preview to gh-pages
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          TARGET="preview/${BRANCH}"
+          if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${TOKEN}@github.com/${REPO}.git" site
+          else
+            git init -b gh-pages site
+            git -C site remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          fi
+          cd site
+          mkdir -p "$TARGET"
+          for f in $SITE_FILES; do
+            rm -rf "$TARGET/$f"
+            cp -r "../$f" "$TARGET/"
+          done
+          if [ ! -f index.html ]; then
+            for f in $SITE_FILES; do cp -r "../$f" ./; done
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Preview for ${BRANCH}" --allow-empty
+          git push -u origin gh-pages
+
+  cleanup:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove preview from gh-pages
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.ref }}
+        run: |
+          if ! git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gh-pages >/dev/null 2>&1; then
+            exit 0
+          fi
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${TOKEN}@github.com/${REPO}.git" site
+          cd site
+          git rm -r --ignore-unmatch "preview/${BRANCH}"
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove preview for ${BRANCH}"
+          git push origin gh-pages

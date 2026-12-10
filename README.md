@@ -38,6 +38,15 @@ The business logic lives in `core.js` (pure functions, no DOM and no direct `loc
 npm test
 ```
 
+## Previews
+
+Every branch other than `main` is deployed by the `Preview` workflow to `gh-pages` under `preview/<branch>/`, so each pull request can be tried on a phone before merging:
+
+- Production: `https://sregnie.github.io/SportLog/` (updated from `main`)
+- Preview: `https://sregnie.github.io/SportLog/preview/<branch>/`
+
+GitHub Pages must use the `gh-pages` branch as source (Settings → Pages → Deploy from a branch → `gh-pages` / `/ (root)`). Previews are removed automatically when their branch is deleted.
+
 ## Structure
 
 - `core.js` — tested business logic (validation, session and exercise operations, formatting, storage)
