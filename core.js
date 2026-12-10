@@ -323,6 +323,7 @@ const core = (() => {
     ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Trapèzes'],
     ['Biceps', 'Triceps', 'Avant-bras / Poigne'],
     ['Abdominaux / sangle abdominale'],
+    ['Mobilité / récupération'],
   ];
 
   const MUSCLE_FAMILIES = {
@@ -345,7 +346,7 @@ const core = (() => {
 
   function categoryOrderRank(category) {
     const rank = EXERCISE_ORDER.findIndex((group) => group.includes(category));
-    return rank === -1 ? EXERCISE_ORDER.length - 1 : rank;
+    return rank === -1 ? EXERCISE_ORDER.length - 2 : rank;
   }
 
   function muscleFamilyOf(category) {

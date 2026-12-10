@@ -639,8 +639,13 @@ describe('generating a session', () => {
     if (!core) return notImplemented();
     const result = core.generateSessionExercises(bank, 5, 'core');
     assert.equal(result.length, 5);
-    const last = result[result.length - 1];
-    assert.equal(last.category, 'Abdominaux / sangle abdominale');
+    const absIndexes = result
+      .map((e, i) => (e.category === 'Abdominaux / sangle abdominale' ? i : null))
+      .filter((i) => i !== null);
+    assert.equal(absIndexes.length, 1);
+    for (let i = 0; i < absIndexes[0]; i++) {
+      assert.notEqual(result[i].category, 'Abdominaux / sangle abdominale');
+    }
     assert.equal(new Set(result.map((e) => e.id)).size, 5);
   });
 
@@ -735,6 +740,16 @@ describe('ordering a generated session like a coach', () => {
   it('returns an empty list for an empty pick', () => {
     if (!core) return notImplemented();
     assert.deepEqual(core.orderSessionExercises([]), []);
+  });
+
+  it('places mobility or recovery work at the very end', () => {
+    if (!core) return notImplemented();
+    const withRecovery = [
+      ...bank,
+      { id: 'm1', name: 'Posture de la prière', category: 'Mobilité / récupération' },
+    ];
+    const result = core.orderSessionExercises(withRecovery);
+    assert.equal(result[result.length - 1].name, 'Posture de la prière');
   });
 
   it('keeps a core-only session intact since every exercise is on the floor', () => {
