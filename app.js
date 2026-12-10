@@ -223,13 +223,12 @@ function renderSessions() {
   for (const s of sorted) {
     const card = document.createElement('article');
     card.className = 'card';
-    const names = s.exercises.map(exerciseName);
-    const half = Math.ceil(names.length / 2);
-    const colA = `<b>${names.slice(0, half).join('</b><br><b>')}</b>`;
-    const colB = `<b>${names.slice(half).join('</b><br><b>')}</b>`;
+    const items = s.exercises.map(exerciseName)
+      .map((name) => `<li>${name}</li>`)
+      .join('');
     card.innerHTML = `
       <div class="card-header">
-        <span class="card-title">Séance #${s.number}</span>
+        <h3 class="card-title">Séance #${s.number}</h3>
         <span class="card-date">${core.formatDate(s.date)}</span>
       </div>
       <div class="card-stats">
@@ -238,7 +237,9 @@ function renderSessions() {
         <span class="stat"><b>${s.workTime}</b> s / ex.</span>
         <span class="stat">repos <b>${core.formatRest(s.restTime)}</b></span>
       </div>
-      <div class="card-exercises">${colA}${names.length > half ? '<br>' + colB : ''}</div>
+      <div class="card-exercises">
+        <ul class="card-exercise-list">${items}</ul>
+      </div>
       <div class="card-actions">
         <button class="btn small danger" data-delete="${s.id}">Supprimer</button>
       </div>`;
