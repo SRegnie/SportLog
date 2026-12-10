@@ -551,6 +551,51 @@ describe('generator validation', () => {
   });
 });
 
+describe('generator value pickers', () => {
+  it('exposes a list of proposed values for each generator field', () => {
+    if (!core) return notImplemented();
+    for (const field of ['exerciseCount', 'workTime', 'restTime', 'rounds', 'restBetweenRounds']) {
+      assert.ok(Array.isArray(core.GENERATOR_OPTIONS[field]) && core.GENERATOR_OPTIONS[field].length > 0, field);
+    }
+  });
+
+  it('only proposes values accepted by the generator validation', () => {
+    if (!core) return notImplemented();
+    for (const [field, options] of Object.entries(core.GENERATOR_OPTIONS)) {
+      for (const value of options) {
+        const params = {
+          exerciseCount: 8, workTime: 30, restTime: 15, rounds: 4, restBetweenRounds: 60, style: 'upper',
+          [field]: value,
+        };
+        assert.deepEqual(core.validateGeneratorParams(params), [], `${field}: ${value}`);
+      }
+    }
+  });
+
+  it('includes the minimum and maximum of each field', () => {
+    if (!core) return notImplemented();
+    const bounds = {
+      exerciseCount: [2, 30],
+      workTime: [10, 45],
+      restTime: [0, 30],
+      rounds: [1, 10],
+      restBetweenRounds: [0, 120],
+    };
+    for (const [field, [min, max]] of Object.entries(bounds)) {
+      const options = core.GENERATOR_OPTIONS[field];
+      assert.equal(options[0], min, field);
+      assert.equal(options[options.length - 1], max, field);
+    }
+  });
+
+  it('proposes work and rest times in steps of 5 seconds and round rests in steps of 15 seconds', () => {
+    if (!core) return notImplemented();
+    for (const value of core.GENERATOR_OPTIONS.workTime) assert.equal(value % 5, 0);
+    for (const value of core.GENERATOR_OPTIONS.restTime) assert.equal(value % 5, 0);
+    for (const value of core.GENERATOR_OPTIONS.restBetweenRounds) assert.equal(value % 15, 0);
+  });
+});
+
 describe('generating a session', () => {
   const bank = [
     { id: 'p1', name: 'Pompes', category: 'Épaules' },

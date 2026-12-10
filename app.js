@@ -83,13 +83,58 @@ function populateStyleSelect() {
   }
 }
 
+function buildStepper(id, options, initial) {
+  const root = document.getElementById(id);
+  root.innerHTML = '';
+  let index = options.indexOf(initial);
+  if (index < 0) index = 0;
+
+  const minus = document.createElement('button');
+  minus.type = 'button';
+  minus.className = 'stepper-btn';
+  minus.textContent = '−';
+  minus.setAttribute('aria-label', 'Valeur précédente');
+
+  const value = document.createElement('span');
+  value.className = 'stepper-value';
+
+  const plus = document.createElement('button');
+  plus.type = 'button';
+  plus.className = 'stepper-btn';
+  plus.textContent = '+';
+  plus.setAttribute('aria-label', 'Valeur suivante');
+
+  const render = () => {
+    value.textContent = options[index];
+    minus.disabled = index === 0;
+    plus.disabled = index === options.length - 1;
+  };
+
+  minus.addEventListener('click', () => {
+    if (index > 0) {
+      index--;
+      render();
+    }
+  });
+  plus.addEventListener('click', () => {
+    if (index < options.length - 1) {
+      index++;
+      render();
+    }
+  });
+
+  root.append(minus, value, plus);
+  render();
+  root._getValue = () => options[index];
+}
+
 function readGeneratorParams() {
   return {
-    exerciseCount: parseInt(document.getElementById('g-count').value, 10),
-    workTime: parseInt(document.getElementById('g-work').value, 10),
-    restTime: parseInt(document.getElementById('g-rest').value, 10),
-    rounds: parseInt(document.getElementById('g-rounds').value, 10),
-    restBetweenRounds: parseInt(document.getElementById('g-round-rest').value, 10),
+    exerciseCount: document.getElementById('g-count')._getValue(),
+    workTime: document.getElementById('g-work')._getValue(),
+    restTime: document.getElementById('g-rest')._getValue(),
+    rounds: document.getElementById('g-rounds')._getValue(),
+    restBetweenRounds: document.getElementById('g-round-rest')._getValue(),
     style: document.getElementById('g-style').value,
   };
 }
@@ -546,11 +591,11 @@ if ('serviceWorker' in navigator) {
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
 
-document.getElementById('g-count').value = 8;
-document.getElementById('g-work').value = 30;
-document.getElementById('g-rest').value = 15;
-document.getElementById('g-rounds').value = 4;
-document.getElementById('g-round-rest').value = 60;
+buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
+buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);
+buildStepper('g-rest', core.GENERATOR_OPTIONS.restTime, 15);
+buildStepper('g-rounds', core.GENERATOR_OPTIONS.rounds, 4);
+buildStepper('g-round-rest', core.GENERATOR_OPTIONS.restBetweenRounds, 60);
 document.getElementById('g-style').value = 'full';
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {

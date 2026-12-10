@@ -478,3 +478,41 @@ h2 {
 }
 
 #generator-result .card { margin-bottom: 0.9rem; }
+
+.stepper {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.stepper-btn {
+  flex: 0 0 2.6rem;
+  border: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stepper-btn:disabled {
+  color: var(--border);
+  cursor: default;
+}
+
+.stepper-btn:active:not(:disabled) { filter: brightness(1.3); }
+
+.stepper-value {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 2.5rem;
+}
