@@ -309,14 +309,35 @@ h2 {
   font-size: 0.95rem;
 }
 
-.list-item select {
-  flex: 0 0 auto;
-  width: auto;
-  max-width: 8.5rem;
-  padding: 0.35rem 0.4rem;
-  font-size: 0.8rem;
-  border-radius: 8px;
+.exercise-name {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0.2rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
 }
+
+.btn.icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+}
+
+.btn.icon:active { filter: brightness(1.4); }
+
+.btn.icon.danger { color: var(--danger); }
+
+.btn.icon.confirm { color: var(--accent); }
 
 .list-item .spacer { flex: 1; }
 
