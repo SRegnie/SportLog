@@ -35,7 +35,10 @@
         <select id="f-ex-category" aria-label="Catégorie du nouvel exercice"></select>
         <button type="submit" class="btn primary">Ajouter</button>
       </form>
-      <input type="search" id="ex-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" id="ex-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
+      </div>
       <div id="exercise-list" class="list"></div>
       <p id="exercises-empty" class="empty hidden">La banque d'exercices est vide.</p>
       <p id="exercises-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
@@ -86,7 +89,10 @@
         </div>
 
         <h2>Exercices <span id="ex-count" class="badge">0</span></h2>
-        <input type="search" id="picker-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="search" id="picker-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
+        </div>
         <div id="exercise-picker" class="picker"></div>
         <p id="picker-empty" class="empty hidden">Aucun exercice dans la banque. Ajoutez-en dans l'onglet Exercices.</p>
         <p id="picker-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
