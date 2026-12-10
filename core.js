@@ -18,6 +18,64 @@ const core = (() => {
 
   const UNCLASSIFIED_CATEGORY = 'Non classé';
 
+  const SESSION_STYLES = {
+    upper: {
+      label: 'Haut du corps',
+      categories: ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Biceps', 'Triceps', 'Trapèzes', 'Avant-bras / Poigne'],
+    },
+    lower: {
+      label: 'Bas du corps',
+      categories: ['Quadriceps', 'Adducteurs', 'Fessiers'],
+    },
+    core: {
+      label: 'Core training',
+      categories: ['Abdominaux / sangle abdominale'],
+    },
+    full: {
+      label: 'Full body',
+      categories: [
+        'Abdominaux / sangle abdominale',
+        'Adducteurs',
+        'Avant-bras / Poigne',
+        'Biceps',
+        'Cardio / conditionnement',
+        'Dos / dorsaux',
+        'Épaules',
+        'Fessiers',
+        'Pectoraux',
+        'Quadriceps',
+        'Trapèzes',
+        'Triceps',
+        'Complets / full body',
+      ],
+    },
+  };
+
+  const GENERATOR_LIMITS = {
+    exerciseCount: { min: 2, max: 30 },
+    workTime: { min: 10, max: 45 },
+    restTime: { min: 0, max: 30 },
+    rounds: { min: 1, max: 10 },
+    restBetweenRounds: { min: 0, max: 120 },
+  };
+
+  const GENERATOR_STEPS = {
+    exerciseCount: 1,
+    workTime: 5,
+    restTime: 5,
+    rounds: 1,
+    restBetweenRounds: 15,
+  };
+
+  const GENERATOR_OPTIONS = Object.fromEntries(
+    Object.entries(GENERATOR_LIMITS).map(([field, { min, max }]) => {
+      const step = GENERATOR_STEPS[field];
+      const options = [];
+      for (let value = min; value <= max; value += step) options.push(value);
+      return [field, options];
+    })
+  );
+
   const DEFAULT_EXERCISES = [
     { name: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
     { name: 'Ciseaux abdominaux', category: 'Abdominaux / sangle abdominale' },
@@ -231,6 +289,129 @@ const core = (() => {
     return exercises.filter((e) => stripAccents(e.name.toLowerCase()).includes(needle));
   }
 
+  function validateGeneratorParams(params) {
+    const ERROR_CODES = {
+      exerciseCount: 'GENERATOR_EXERCISE_COUNT',
+      workTime: 'GENERATOR_WORK_TIME',
+      restTime: 'GENERATOR_REST',
+      rounds: 'GENERATOR_ROUNDS',
+      restBetweenRounds: 'GENERATOR_ROUND_REST',
+    };
+    const errors = [];
+    for (const [field, limits] of Object.entries(GENERATOR_LIMITS)) {
+      const value = params[field];
+      if (!Number.isInteger(value) || value < limits.min || value > limits.max) {
+        errors.push(ERROR_CODES[field]);
+      }
+    }
+    if (!SESSION_STYLES[params.style]) errors.push('GENERATOR_STYLE');
+    return errors;
+  }
+
+  function shuffle(list, random) {
+    const result = [...list];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  const EXERCISE_ORDER = [
+    ['Cardio / conditionnement'],
+    ['Complets / full body', 'Quadriceps', 'Adducteurs', 'Fessiers'],
+    ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Trapèzes'],
+    ['Biceps', 'Triceps', 'Avant-bras / Poigne'],
+    ['Abdominaux / sangle abdominale'],
+    ['Mobilité / récupération'],
+  ];
+
+  const MUSCLE_FAMILIES = {
+    'Cardio / conditionnement': 'cardio',
+    'Complets / full body': 'full',
+    'Quadriceps': 'legs',
+    'Adducteurs': 'legs',
+    'Fessiers': 'legs',
+    'Épaules': 'push',
+    'Pectoraux': 'push',
+    'Triceps': 'push',
+    'Dos / dorsaux': 'pull',
+    'Trapèzes': 'pull',
+    'Biceps': 'pull',
+    'Avant-bras / Poigne': 'pull',
+    'Abdominaux / sangle abdominale': 'core',
+  };
+
+  const MAX_SAME_FAMILY_IN_A_ROW = 2;
+
+  function categoryOrderRank(category) {
+    const rank = EXERCISE_ORDER.findIndex((group) => group.includes(category));
+    return rank === -1 ? EXERCISE_ORDER.length - 2 : rank;
+  }
+
+  function muscleFamilyOf(category) {
+    return MUSCLE_FAMILIES[category] || category;
+  }
+
+  function orderSessionExercises(picked) {
+    const ordered = picked
+      .map((ex, index) => ({ ex, index }))
+      .sort((a, b) =>
+        categoryOrderRank(a.ex.category) - categoryOrderRank(b.ex.category) || a.index - b.index
+      )
+      .map((item) => item.ex);
+    for (let i = MAX_SAME_FAMILY_IN_A_ROW; i < ordered.length; i++) {
+      const family = muscleFamilyOf(ordered[i].category);
+      if (family !== muscleFamilyOf(ordered[i - 1].category)) continue;
+      if (family !== muscleFamilyOf(ordered[i - 2].category)) continue;
+      let j = i + 1;
+      while (j < ordered.length && muscleFamilyOf(ordered[j].category) === family) j++;
+      if (j < ordered.length) [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+    }
+    return ordered;
+  }
+
+  function generateSessionExercises(exercises, count, styleId, random = Math.random) {
+    const style = SESSION_STYLES[styleId];
+    if (!style) return [];
+    const pool = exercises.filter((e) => style.categories.includes(e.category));
+    const extras = exercises.filter((e) => !style.categories.includes(e.category));
+    const picked = [];
+    const chosen = new Set();
+    const groups = shuffle(
+      style.categories
+        .map((category) => shuffle(pool.filter((e) => e.category === category), random))
+        .filter((g) => g.length > 0),
+      random
+    );
+    let exhausted = false;
+    while (picked.length < count && !exhausted) {
+      exhausted = true;
+      for (const group of groups) {
+        const next = group.find((e) => !chosen.has(e.id));
+        if (next) {
+          chosen.add(next.id);
+          picked.push(next);
+          exhausted = false;
+          if (picked.length === count) break;
+        }
+      }
+    }
+    for (const ex of shuffle(extras, random)) {
+      if (picked.length === count) break;
+      if (!chosen.has(ex.id)) {
+        chosen.add(ex.id);
+        picked.push(ex);
+      }
+    }
+    return orderSessionExercises(picked);
+  }
+
+  function estimateSessionDuration({ exerciseCount, workTime, restTime, rounds, restBetweenRounds }) {
+    const totalSeconds = rounds * exerciseCount * (workTime + restTime) + (rounds - 1) * restBetweenRounds;
+    return Math.max(1, Math.ceil(totalSeconds / 60));
+  }
+
   function createExerciseBank(definitions, generateId) {
     return definitions.map((entry) => {
       const { name, category } = typeof entry === 'string' ? { name: entry } : entry;
@@ -310,6 +491,9 @@ const core = (() => {
     EXERCISE_CATEGORIES,
     UNCLASSIFIED_CATEGORY,
     DEFAULT_EXERCISES,
+    SESSION_STYLES,
+    GENERATOR_LIMITS,
+    GENERATOR_OPTIONS,
     validateSession,
     nextSessionNumber,
     addSession,
@@ -321,6 +505,11 @@ const core = (() => {
     mergeExerciseBank,
     groupByCategory,
     filterExercises,
+    validateGeneratorParams,
+    generateSessionExercises,
+    orderSessionExercises,
+    muscleFamilyOf,
+    estimateSessionDuration,
     createExerciseBank,
     addExercise,
     renameExercise,
