@@ -317,6 +317,59 @@ const core = (() => {
     return result;
   }
 
+  const EXERCISE_ORDER = [
+    ['Cardio / conditionnement'],
+    ['Complets / full body', 'Quadriceps', 'Adducteurs', 'Fessiers'],
+    ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Trapèzes'],
+    ['Biceps', 'Triceps', 'Avant-bras / Poigne'],
+    ['Abdominaux / sangle abdominale'],
+  ];
+
+  const MUSCLE_FAMILIES = {
+    'Cardio / conditionnement': 'cardio',
+    'Complets / full body': 'full',
+    'Quadriceps': 'legs',
+    'Adducteurs': 'legs',
+    'Fessiers': 'legs',
+    'Épaules': 'push',
+    'Pectoraux': 'push',
+    'Triceps': 'push',
+    'Dos / dorsaux': 'pull',
+    'Trapèzes': 'pull',
+    'Biceps': 'pull',
+    'Avant-bras / Poigne': 'pull',
+    'Abdominaux / sangle abdominale': 'core',
+  };
+
+  const MAX_SAME_FAMILY_IN_A_ROW = 2;
+
+  function categoryOrderRank(category) {
+    const rank = EXERCISE_ORDER.findIndex((group) => group.includes(category));
+    return rank === -1 ? EXERCISE_ORDER.length - 1 : rank;
+  }
+
+  function muscleFamilyOf(category) {
+    return MUSCLE_FAMILIES[category] || category;
+  }
+
+  function orderSessionExercises(picked) {
+    const ordered = picked
+      .map((ex, index) => ({ ex, index }))
+      .sort((a, b) =>
+        categoryOrderRank(a.ex.category) - categoryOrderRank(b.ex.category) || a.index - b.index
+      )
+      .map((item) => item.ex);
+    for (let i = MAX_SAME_FAMILY_IN_A_ROW; i < ordered.length; i++) {
+      const family = muscleFamilyOf(ordered[i].category);
+      if (family !== muscleFamilyOf(ordered[i - 1].category)) continue;
+      if (family !== muscleFamilyOf(ordered[i - 2].category)) continue;
+      let j = i + 1;
+      while (j < ordered.length && muscleFamilyOf(ordered[j].category) === family) j++;
+      if (j < ordered.length) [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+    }
+    return ordered;
+  }
+
   function generateSessionExercises(exercises, count, styleId, random = Math.random) {
     const style = SESSION_STYLES[styleId];
     if (!style) return [];
@@ -350,7 +403,7 @@ const core = (() => {
         picked.push(ex);
       }
     }
-    return picked;
+    return orderSessionExercises(picked);
   }
 
   function estimateSessionDuration({ exerciseCount, workTime, restTime, rounds, restBetweenRounds }) {
@@ -453,6 +506,8 @@ const core = (() => {
     filterExercises,
     validateGeneratorParams,
     generateSessionExercises,
+    orderSessionExercises,
+    muscleFamilyOf,
     estimateSessionDuration,
     createExerciseBank,
     addExercise,
