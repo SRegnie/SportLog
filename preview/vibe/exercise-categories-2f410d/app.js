@@ -20,7 +20,8 @@ if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
 }
 let editingId = null;
 let pickerSelection = new Set();
-let collapsedCategories = new Set();
+let exerciseGroupState = new Map();
+let pickerGroupState = new Map();
 let currentTab = 'sessions';
 
 function uid() {
@@ -98,10 +99,13 @@ function renderSessions() {
   }
 }
 
-function buildGroup(group, query, renderItems) {
+function buildGroup(group, query, renderItems, groupState) {
   const section = document.createElement('div');
   section.className = 'group';
-  const collapsed = !query && collapsedCategories.has(group.category);
+  const collapsed = !query
+    && (groupState.overrides.has(group.category)
+      ? groupState.overrides.get(group.category)
+      : groupState.defaultCollapsed);
   const header = document.createElement('button');
   header.type = 'button';
   header.className = 'group-header';
@@ -122,8 +126,7 @@ function buildGroup(group, query, renderItems) {
   header.addEventListener('click', () => {
     const isCollapsed = body.classList.toggle('hidden');
     header.setAttribute('aria-expanded', String(!isCollapsed));
-    if (isCollapsed) collapsedCategories.add(group.category);
-    else collapsedCategories.delete(group.category);
+    groupState.overrides.set(group.category, isCollapsed);
   });
   renderItems(body, group.exercises);
   section.append(header, body);
@@ -160,7 +163,7 @@ function renderPicker() {
   for (const group of core.groupByCategory(visible)) {
     picker.appendChild(buildGroup(group, query, (body, list) => {
       for (const ex of list) body.appendChild(buildChip(ex));
-    }));
+    }, { overrides: pickerGroupState, defaultCollapsed: false }));
   }
   document.getElementById('ex-count').textContent = pickerSelection.size;
 }
@@ -264,7 +267,7 @@ function renderExercises() {
   for (const group of core.groupByCategory(visible)) {
     list.appendChild(buildGroup(group, query, (body, exercisesInCategory) => {
       for (const ex of exercisesInCategory) body.appendChild(buildExerciseRow(ex));
-    }));
+    }, { overrides: exerciseGroupState, defaultCollapsed: true }));
   }
 }
 
@@ -398,6 +401,7 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   }
   exercises = result.exercises;
   storage.save(STORE_EXERCISES, exercises);
+  exerciseGroupState.set(category, false);
   renderExercises();
   renderPicker();
   closeExerciseSheet();
