@@ -1,37 +1,39 @@
 # SportLog
 
-Petite application mobile (PWA) pour journaliser vos séances de **circuit training** : date, numéro de séance, exercices choisis dans une banque, durée, nombre de tours, temps d'exercice et temps de repos.
+A small mobile app (PWA) to log your **circuit training** workouts: date, session number, exercises picked from an exercise bank, duration, number of rounds, work time and rest time.
 
-Toutes les données restent sur votre téléphone (stockage local du navigateur). Aucun compte, aucun serveur.
+All data stays on your phone (browser local storage). No account, no server.
 
-## Fonctions
+## Features
 
-- **Séances** : historique des séances enregistrées, modification et suppression ; bouton **+** en bas à droite pour ajouter ou modifier une séance dans un panneau glissant, sans quitter l'écran.
-- **Exercices** : banque de 20 exercices pré-remplis, que vous pouvez renommer, supprimer ou compléter.
+- **Sessions**: history of logged workouts with edit and delete; a floating **+** button in the bottom-right corner opens the workout form in a bottom sheet, without leaving the screen.
+- **Exercises**: a bank of 20 pre-filled exercises you can rename, delete or extend.
 
-## Installation sur téléphone
+## Install on your phone
 
-1. Publiez le site en HTTPS — le plus simple est d'activer **GitHub Pages** sur la branche `main` (Settings → Pages → Deploy from branch).
-2. Ouvrez l'URL sur votre téléphone (par ex. `https://sregnie.github.io/SportLog/`).
-3. Sur **Android/Chrome** : menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil »).
-4. Sur **iPhone/Safari** : bouton Partager → « Sur l'écran d'accueil ».
+1. Publish the site over HTTPS — the easiest way is to enable **GitHub Pages** on the `main` branch (Settings → Pages → Deploy from branch).
+2. Open the URL on your phone (e.g. `https://sregnie.github.io/SportLog/`).
+3. On **Android/Chrome**: menu ⋮ → « Install app » (or « Add to home screen »).
+4. On **iPhone/Safari**: Share button → « Add to Home Screen ».
 
-Une fois installée, l'application fonctionne hors ligne.
+Once installed, the app works offline.
 
-## Développement local
+## Local development
 
-Aucun build, aucune dépendance : le site est statique. Un serveur local suffit (le service worker exige http(s)) :
+No build, no dependencies: the site is static. A local server is enough (the service worker requires http(s)):
 
 ```bash
 python3 -m http.server 8080
 ```
 
-puis ouvrez http://localhost:8080.
+then open http://localhost:8080.
 
 ## Structure
 
-- `index.html` — interface (3 onglets)
-- `styles.css` — thème sombre mobile-first
-- `app.js` — logique et stockage localStorage
-- `sw.js` — service worker (cache hors ligne)
-- `manifest.webmanifest`, `icons/` — installation PWA
+- `index.html` — UI (two tabs and a bottom sheet)
+- `styles.css` — mobile-first dark theme
+- `app.js` — logic and localStorage storage
+- `sw.js` — service worker (offline cache)
+- `manifest.webmanifest`, `icons/` — PWA installation
+
+Note: the user-facing interface is in French; code identifiers are in English.
