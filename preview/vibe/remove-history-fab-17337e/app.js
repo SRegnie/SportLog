@@ -24,10 +24,7 @@ let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, u
 if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
   storage.save(STORE_EXERCISES, exercises);
 }
-let editingId = null;
-let pickerSelection = new Set();
 let exerciseGroupState = new Map();
-let pickerGroupState = new Map();
 let currentTab = 'session';
 let generatedSession = null;
 
@@ -243,7 +240,6 @@ function renderSessions() {
       </div>
       <div class="card-exercises">${colA}${names.length > half ? '<br>' + colB : ''}</div>
       <div class="card-actions">
-        <button class="btn small ghost-edit" data-edit="${s.id}">Modifier</button>
         <button class="btn small danger" data-delete="${s.id}">Supprimer</button>
       </div>`;
     list.appendChild(card);
@@ -284,45 +280,6 @@ function buildGroup(group, query, renderItems, groupState) {
   return section;
 }
 
-function buildChip(ex) {
-  const label = document.createElement('label');
-  label.className = 'chip' + (pickerSelection.has(ex.id) ? ' selected' : '');
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.value = ex.id;
-  const text = document.createElement('span');
-  text.textContent = ex.name;
-  label.append(input, text);
-  input.addEventListener('change', (ev) => {
-    if (ev.target.checked) pickerSelection.add(ex.id);
-    else pickerSelection.delete(ex.id);
-    label.classList.toggle('selected', ev.target.checked);
-    document.getElementById('ex-count').textContent = pickerSelection.size;
-  });
-  return label;
-}
-
-function renderPicker() {
-  const picker = document.getElementById('exercise-picker');
-  const empty = document.getElementById('picker-empty');
-  const noresult = document.getElementById('picker-noresult');
-  const query = document.getElementById('picker-search').value;
-  const visible = core.filterExercises(exercises, query);
-  empty.classList.toggle('hidden', exercises.length > 0);
-  noresult.classList.toggle('hidden', exercises.length === 0 || visible.length > 0);
-  picker.innerHTML = '';
-  for (const group of core.groupByCategory(visible)) {
-    picker.appendChild(buildGroup(group, query, (body, list) => {
-      for (const ex of list) body.appendChild(buildChip(ex));
-    }, {
-      overrides: pickerGroupState,
-      defaultCollapsed: true,
-      expandIf: (g) => g.exercises.some((e) => pickerSelection.has(e.id)),
-    }));
-  }
-  document.getElementById('ex-count').textContent = pickerSelection.size;
-}
-
 const ICONS = {
   trash: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
@@ -344,7 +301,6 @@ function buildExerciseRow(exercise) {
     ex = exercises.find((e) => e.id === ex.id);
     storage.save(STORE_EXERCISES, exercises);
     renderExercises();
-    renderPicker();
     showToast('Exercice renommé');
     return true;
   };
@@ -398,10 +354,8 @@ function buildExerciseRow(exercise) {
     del.innerHTML = ICONS.trash;
     del.addEventListener('click', () => {
       exercises = core.deleteExercise(exercises, ex.id);
-      pickerSelection.delete(ex.id);
       storage.save(STORE_EXERCISES, exercises);
       renderExercises();
-      renderPicker();
     });
     row.append(name, del);
   };
@@ -426,45 +380,6 @@ function renderExercises() {
   }
 }
 
-function resetForm() {
-  editingId = null;
-  pickerSelection = new Set();
-  document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('f-number').value = core.nextSessionNumber(sessions);
-  document.getElementById('f-rounds').value = '';
-  document.getElementById('f-duration').value = '';
-  document.getElementById('f-work').value = '';
-  document.getElementById('f-rest').value = '';
-  document.getElementById('sheet-title').textContent = 'Nouvelle séance';
-  document.getElementById('picker-search').value = '';
-  renderPicker();
-}
-
-function fillForm(session) {
-  editingId = session.id;
-  pickerSelection = new Set(session.exercises);
-  document.getElementById('f-date').value = session.date;
-  document.getElementById('f-number').value = session.number;
-  document.getElementById('f-rounds').value = session.rounds;
-  document.getElementById('f-duration').value = session.duration;
-  document.getElementById('f-work').value = session.workTime;
-  document.getElementById('f-rest').value = session.restTime;
-  document.getElementById('sheet-title').textContent = 'Modifier la séance';
-  renderPicker();
-}
-
-function openSessionSheet() {
-  document.getElementById('session-overlay').classList.remove('hidden');
-  document.getElementById('fab').classList.add('hidden');
-  renderPicker();
-}
-
-function closeSessionSheet() {
-  document.getElementById('session-overlay').classList.add('hidden');
-  document.getElementById('fab').classList.remove('hidden');
-  resetForm();
-}
-
 function openExerciseSheet() {
   document.getElementById('f-ex-name').value = '';
   document.getElementById('f-ex-category').value = core.UNCLASSIFIED_CATEGORY;
@@ -486,56 +401,15 @@ document.querySelectorAll('.tab').forEach((tab) => {
 });
 
 document.getElementById('fab').addEventListener('click', openExerciseSheet);
-document.getElementById('close-sheet').addEventListener('click', closeSessionSheet);
-document.getElementById('session-overlay').addEventListener('click', (ev) => {
-  if (ev.target === ev.currentTarget) closeSessionSheet();
-});
 document.getElementById('close-exercise-sheet').addEventListener('click', closeExerciseSheet);
 document.getElementById('cancel-exercise').addEventListener('click', closeExerciseSheet);
 document.getElementById('exercise-overlay').addEventListener('click', (ev) => {
   if (ev.target === ev.currentTarget) closeExerciseSheet();
 });
 
-document.getElementById('session-form').addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  const payload = {
-    date: document.getElementById('f-date').value,
-    number: parseInt(document.getElementById('f-number').value, 10),
-    rounds: parseInt(document.getElementById('f-rounds').value, 10),
-    duration: parseInt(document.getElementById('f-duration').value, 10),
-    workTime: parseInt(document.getElementById('f-work').value, 10),
-    restTime: parseInt(document.getElementById('f-rest').value, 10),
-    exercises: exercises.filter((e) => pickerSelection.has(e.id)).map((e) => e.id),
-  };
-  const errors = core.validateSession(payload);
-  if (errors.length > 0) {
-    showToast(ERROR_MESSAGES[errors[0]] || 'Formulaire invalide');
-    return;
-  }
-  if (editingId) {
-    sessions = core.updateSession(sessions, editingId, payload);
-    showToast('Séance modifiée');
-  } else {
-    sessions = core.addSession(sessions, payload, uid());
-    showToast('Séance enregistrée');
-  }
-  storage.save(STORE_SESSIONS, sessions);
-  resetForm();
-  renderSessions();
-  closeSessionSheet();
-  switchTab('sessions');
-});
-
 document.getElementById('sessions-list').addEventListener('click', (ev) => {
-  const editId = ev.target.dataset.edit;
   const deleteId = ev.target.dataset.delete;
-  if (editId) {
-    const session = sessions.find((s) => s.id === editId);
-    if (session) {
-      fillForm(session);
-      openSessionSheet();
-    }
-  } else if (deleteId && confirm('Supprimer cette séance ?')) {
+  if (deleteId && confirm('Supprimer cette séance ?')) {
     sessions = core.deleteSession(sessions, deleteId);
     storage.save(STORE_SESSIONS, sessions);
     renderSessions();
@@ -555,13 +429,11 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   storage.save(STORE_EXERCISES, exercises);
   exerciseGroupState.set(category, false);
   renderExercises();
-  renderPicker();
   closeExerciseSheet();
   showToast('Exercice ajouté');
 });
 
 document.getElementById('ex-search').addEventListener('input', renderExercises);
-document.getElementById('picker-search').addEventListener('input', renderPicker);
 
 document.getElementById('generator-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -580,7 +452,6 @@ document.getElementById('restore-defaults').addEventListener('click', () => {
   exercises = core.mergeExerciseBank(exercises, core.DEFAULT_EXERCISES, uid);
   storage.save(STORE_EXERCISES, exercises);
   renderExercises();
-  renderPicker();
   showToast('Exercices par défaut restaurés');
 });
 
@@ -603,5 +474,4 @@ if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
   storage.save(STORE_EXERCISES, exercises);
 }
 
-resetForm();
 renderSessions();
