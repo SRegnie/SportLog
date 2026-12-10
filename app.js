@@ -1,79 +1,29 @@
 const STORE_SESSIONS = 'sportlog.sessions';
 const STORE_EXERCISES = 'sportlog.exercises';
 
-const DEFAULT_EXERCISES = [
-  'Pompes',
-  'Squats',
-  'Burpees',
-  'Mountain climbers',
-  'Jumping jacks',
-  'Planche',
-  'Fentes',
-  'Abdos crunch',
-  'Dips sur chaise',
-  'Gainage latéral',
-  'Corde à sauter',
-  'Tractions',
-  'Rowing haltère',
-  'Développé épaules',
-  'Squat sauté',
-  'Montées genoux',
-  'Superman',
-  'Chaise murale',
-  'Hip thrust',
-  'Sprint sur place',
-];
+const ERROR_MESSAGES = {
+  MISSING_DATE: 'La date est requise',
+  INVALID_NUMBER: 'Le numéro de séance doit être au moins 1',
+  INVALID_ROUNDS: 'Le nombre de tours doit être au moins 1',
+  INVALID_DURATION: 'La durée doit être au moins 1 minute',
+  INVALID_WORK: 'Le temps d’exercice doit être au moins 1 seconde',
+  INVALID_REST: 'Le temps de repos doit être 0 ou plus',
+  NO_EXERCISES: 'Sélectionnez au moins un exercice',
+};
 
-let sessions = load(STORE_SESSIONS, []);
-let exercises = load(STORE_EXERCISES, []);
+const storage = core.createStorage(localStorage);
+let sessions = storage.load(STORE_SESSIONS, []);
+let exercises = storage.load(STORE_EXERCISES, []);
 let editingId = null;
 let pickerSelection = new Set();
-
-function load(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return fallback;
-    const value = JSON.parse(raw);
-    return Array.isArray(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-function exerciseById(id) {
-  return exercises.find((e) => e.id === id);
-}
-
 function exerciseName(id) {
-  const ex = exerciseById(id);
+  const ex = exercises.find((e) => e.id === id);
   return ex ? ex.name : '(supprimé)';
-}
-
-function formatDate(iso) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatRest(seconds) {
-  if (seconds >= 60) {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return s ? `${m} min ${s} s` : `${m} min`;
-  }
-  return `${seconds} s`;
 }
 
 function showToast(message) {
@@ -92,7 +42,7 @@ function switchTab(name) {
 function renderSessions() {
   const list = document.getElementById('sessions-list');
   const empty = document.getElementById('sessions-empty');
-  const sorted = [...sessions].sort((a, b) => (b.date === a.date ? b.number - a.number : b.date < a.date ? -1 : 1));
+  const sorted = core.sortSessions(sessions);
   empty.classList.toggle('hidden', sorted.length > 0);
   list.innerHTML = '';
   for (const s of sorted) {
@@ -105,13 +55,13 @@ function renderSessions() {
     card.innerHTML = `
       <div class="card-header">
         <span class="card-title">Séance #${s.number}</span>
-        <span class="card-date">${formatDate(s.date)}</span>
+        <span class="card-date">${core.formatDate(s.date)}</span>
       </div>
       <div class="card-stats">
         <span class="stat"><b>${s.rounds}</b> tours</span>
         <span class="stat"><b>${s.duration}</b> min</span>
         <span class="stat"><b>${s.workTime}</b> s / ex.</span>
-        <span class="stat">repos <b>${formatRest(s.restTime)}</b></span>
+        <span class="stat">repos <b>${core.formatRest(s.restTime)}</b></span>
       </div>
       <div class="card-exercises">${colA}${names.length > half ? '<br>' + colB : ''}</div>
       <div class="card-actions">
@@ -155,14 +105,16 @@ function renderExercises() {
     input.value = ex.name;
     input.maxLength = 60;
     input.setAttribute('aria-label', 'Nom de l’exercice');
+    const previousName = ex.name;
     input.addEventListener('change', () => {
-      const name = input.value.trim();
-      if (!name) {
-        input.value = ex.name;
+      const result = core.renameExercise(exercises, ex.id, input.value);
+      if (result.error) {
+        input.value = previousName;
         return;
       }
-      ex.name = name;
-      save(STORE_EXERCISES, exercises);
+      exercises = result.exercises;
+      storage.save(STORE_EXERCISES, exercises);
+      renderExercises();
       renderPicker();
       showToast('Exercice renommé');
     });
@@ -170,9 +122,9 @@ function renderExercises() {
     del.className = 'btn small danger';
     del.textContent = 'Supprimer';
     del.addEventListener('click', () => {
-      exercises = exercises.filter((e) => e.id !== ex.id);
+      exercises = core.deleteExercise(exercises, ex.id);
       pickerSelection.delete(ex.id);
-      save(STORE_EXERCISES, exercises);
+      storage.save(STORE_EXERCISES, exercises);
       renderExercises();
       renderPicker();
     });
@@ -181,15 +133,11 @@ function renderExercises() {
   }
 }
 
-function nextSessionNumber() {
-  return sessions.reduce((max, s) => Math.max(max, s.number), 0) + 1;
-}
-
 function resetForm() {
   editingId = null;
   pickerSelection = new Set();
   document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('f-number').value = nextSessionNumber();
+  document.getElementById('f-number').value = core.nextSessionNumber(sessions);
   document.getElementById('f-rounds').value = '';
   document.getElementById('f-duration').value = '';
   document.getElementById('f-work').value = '';
@@ -247,19 +195,19 @@ document.getElementById('session-form').addEventListener('submit', (ev) => {
     restTime: parseInt(document.getElementById('f-rest').value, 10),
     exercises: exercises.filter((e) => pickerSelection.has(e.id)).map((e) => e.id),
   };
-  if (!payload.date || Number.isNaN(payload.number) || payload.exercises.length === 0) {
-    showToast('Date, numéro et au moins un exercice sont requis');
+  const errors = core.validateSession(payload);
+  if (errors.length > 0) {
+    showToast(ERROR_MESSAGES[errors[0]] || 'Formulaire invalide');
     return;
   }
   if (editingId) {
-    const idx = sessions.findIndex((s) => s.id === editingId);
-    if (idx !== -1) sessions[idx] = { id: editingId, ...payload };
+    sessions = core.updateSession(sessions, editingId, payload);
     showToast('Séance modifiée');
   } else {
-    sessions.push({ id: uid(), ...payload });
+    sessions = core.addSession(sessions, payload, uid());
     showToast('Séance enregistrée');
   }
-  save(STORE_SESSIONS, sessions);
+  storage.save(STORE_SESSIONS, sessions);
   resetForm();
   renderSessions();
   closeSessionSheet();
@@ -276,8 +224,8 @@ document.getElementById('sessions-list').addEventListener('click', (ev) => {
       openSessionSheet();
     }
   } else if (deleteId && confirm('Supprimer cette séance ?')) {
-    sessions = sessions.filter((s) => s.id !== deleteId);
-    save(STORE_SESSIONS, sessions);
+    sessions = core.deleteSession(sessions, deleteId);
+    storage.save(STORE_SESSIONS, sessions);
     renderSessions();
   }
 });
@@ -285,15 +233,13 @@ document.getElementById('sessions-list').addEventListener('click', (ev) => {
 document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const input = document.getElementById('f-ex-name');
-  const name = input.value.trim();
-  if (!name) return;
-  if (exercises.some((e) => e.name.toLowerCase() === name.toLowerCase())) {
+  const result = core.addExercise(exercises, input.value, uid);
+  if (result.error) {
     showToast('Cet exercice existe déjà');
     return;
   }
-  exercises.push({ id: uid(), name });
-  exercises.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  save(STORE_EXERCISES, exercises);
+  exercises = result.exercises;
+  storage.save(STORE_EXERCISES, exercises);
   input.value = '';
   renderExercises();
   renderPicker();
@@ -304,9 +250,9 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
 
-if (exercises.length === 0 && localStorage.getItem(STORE_EXERCISES) === null) {
-  exercises = DEFAULT_EXERCISES.map((name) => ({ id: uid(), name }));
-  save(STORE_EXERCISES, exercises);
+if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
+  exercises = core.createExerciseBank(core.DEFAULT_EXERCISE_NAMES, uid);
+  storage.save(STORE_EXERCISES, exercises);
 }
 
 resetForm();

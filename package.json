@@ -1,0 +1,9 @@
+{
+  "name": "sportlog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA to log circuit training workouts",
+  "scripts": {
+    "test": "node --test"
+  }
+}

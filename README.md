@@ -20,7 +20,7 @@ Once installed, the app works offline.
 
 ## Local development
 
-No build, no dependencies: the site is static. A local server is enough (the service worker requires http(s)):
+No build, no runtime dependencies: the site is static. A local server is enough (the service worker requires http(s)):
 
 ```bash
 python3 -m http.server 8080
@@ -28,12 +28,24 @@ python3 -m http.server 8080
 
 then open http://localhost:8080.
 
+## Tests
+
+The project follows BDD/TDD: every behavior is specified first as a failing test (`describe`/`it` specs written like user stories), then implemented until the suite is green. New features must start with their specs.
+
+The business logic lives in `core.js` (pure functions, no DOM and no direct `localStorage` access) so it can be tested with Node's built-in runner — no test dependency needed:
+
+```bash
+npm test
+```
+
 ## Structure
 
+- `core.js` — tested business logic (validation, session and exercise operations, formatting, storage)
 - `index.html` — UI (two tabs and a bottom sheet)
 - `styles.css` — mobile-first dark theme
-- `app.js` — logic and localStorage storage
+- `app.js` — DOM wiring, delegates all logic to `core.js`
 - `sw.js` — service worker (offline cache)
 - `manifest.webmanifest`, `icons/` — PWA installation
+- `test/core.test.js` — BDD specs for `core.js`
 
 Note: the user-facing interface is in French; code identifiers are in English.
