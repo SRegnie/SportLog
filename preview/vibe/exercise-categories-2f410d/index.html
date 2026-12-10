@@ -30,11 +30,6 @@
     </section>
 
     <section id="tab-exercises" class="panel">
-      <form id="exercise-form" class="add-form">
-        <input type="text" id="f-ex-name" placeholder="Nom du nouvel exercice" required maxlength="60">
-        <select id="f-ex-category" aria-label="Catégorie du nouvel exercice"></select>
-        <button type="submit" class="btn primary">Ajouter</button>
-      </form>
       <div class="search-box">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
         <input type="search" id="ex-search" class="search" placeholder="Rechercher un exercice…" aria-label="Rechercher un exercice">
@@ -47,7 +42,6 @@
   </main>
 
   <button id="fab" class="fab" aria-label="Nouvelle séance">+</button>
-
   <div id="session-overlay" class="overlay hidden">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-header">
@@ -98,6 +92,29 @@
         <p id="picker-noresult" class="empty hidden">Aucun exercice ne correspond à la recherche.</p>
 
         <button type="submit" class="btn primary">Enregistrer la séance</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="exercise-overlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exercise-sheet-title">
+      <div class="sheet-header">
+        <h2 id="exercise-sheet-title">Nouvel exercice</h2>
+        <button id="close-exercise-sheet" class="btn small close" aria-label="Fermer">✕</button>
+      </div>
+      <form id="exercise-form">
+        <div class="field">
+          <label for="f-ex-name">Nom de l'exercice</label>
+          <input type="text" id="f-ex-name" required maxlength="60">
+        </div>
+        <div class="field">
+          <label for="f-ex-category">Catégorie</label>
+          <select id="f-ex-category" aria-label="Catégorie du nouvel exercice"></select>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="cancel-exercise" class="btn ghost">Annuler</button>
+          <button type="submit" class="btn primary">Enregistrer</button>
+        </div>
       </form>
     </div>
   </div>

@@ -21,6 +21,7 @@ if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
 let editingId = null;
 let pickerSelection = new Set();
 let collapsedCategories = new Set();
+let currentTab = 'sessions';
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -55,8 +56,13 @@ function showToast(message) {
 }
 
 function switchTab(name) {
+  currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
+  document.getElementById('fab').setAttribute(
+    'aria-label',
+    name === 'exercises' ? 'Nouvel exercice' : 'Nouvelle séance'
+  );
 }
 
 function renderSessions() {
@@ -301,6 +307,19 @@ function closeSessionSheet() {
   resetForm();
 }
 
+function openExerciseSheet() {
+  document.getElementById('f-ex-name').value = '';
+  document.getElementById('f-ex-category').value = core.UNCLASSIFIED_CATEGORY;
+  document.getElementById('exercise-overlay').classList.remove('hidden');
+  document.getElementById('fab').classList.add('hidden');
+  document.getElementById('f-ex-name').focus();
+}
+
+function closeExerciseSheet() {
+  document.getElementById('exercise-overlay').classList.add('hidden');
+  document.getElementById('fab').classList.remove('hidden');
+}
+
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.tab);
@@ -308,10 +327,18 @@ document.querySelectorAll('.tab').forEach((tab) => {
   });
 });
 
-document.getElementById('fab').addEventListener('click', openSessionSheet);
+document.getElementById('fab').addEventListener('click', () => {
+  if (currentTab === 'exercises') openExerciseSheet();
+  else openSessionSheet();
+});
 document.getElementById('close-sheet').addEventListener('click', closeSessionSheet);
 document.getElementById('session-overlay').addEventListener('click', (ev) => {
   if (ev.target === ev.currentTarget) closeSessionSheet();
+});
+document.getElementById('close-exercise-sheet').addEventListener('click', closeExerciseSheet);
+document.getElementById('cancel-exercise').addEventListener('click', closeExerciseSheet);
+document.getElementById('exercise-overlay').addEventListener('click', (ev) => {
+  if (ev.target === ev.currentTarget) closeExerciseSheet();
 });
 
 document.getElementById('session-form').addEventListener('submit', (ev) => {
@@ -371,9 +398,9 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   }
   exercises = result.exercises;
   storage.save(STORE_EXERCISES, exercises);
-  input.value = '';
   renderExercises();
   renderPicker();
+  closeExerciseSheet();
   showToast('Exercice ajouté');
 });
 
