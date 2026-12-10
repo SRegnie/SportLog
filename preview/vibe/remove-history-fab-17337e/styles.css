@@ -102,9 +102,9 @@ main {
   margin-bottom: 0.5rem;
 }
 
-.card-title { font-size: 1.05rem; font-weight: 700; }
+.card-title { font-size: 1.125rem; font-weight: 700; }
 
-.card-date { color: var(--text-dim); font-size: 0.85rem; }
+.card-date { color: var(--text-dim); font-size: 0.875rem; }
 
 .card-stats {
   display: flex;
@@ -113,18 +113,20 @@ main {
   margin-bottom: 0.6rem;
 }
 
-.stat { font-size: 0.85rem; color: var(--text-dim); }
+.stat { font-size: 0.875rem; color: var(--text-dim); }
 .stat b { color: var(--text); font-weight: 600; }
 
 .card-exercises {
   border-top: 1px solid var(--border);
-  padding-top: 0.6rem;
-  font-size: 0.85rem;
+  padding-top: 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   color: var(--text-dim);
 }
 
-.card-exercises b { color: var(--text); font-weight: 600; }
+.card-exercise-list { list-style: none; }
+
+.card-exercise-list li { color: var(--text); font-weight: 600; }
 
 .card-actions { margin-top: 0.6rem; display: flex; gap: 0.5rem; justify-content: flex-end; }
 
@@ -469,18 +471,7 @@ h2 {
 
 #generator-result .card { margin-bottom: 0.9rem; }
 
-#generator-result .card-title { font-size: 1.125rem; }
-
-#generator-result .card-date { font-size: 0.875rem; }
-
 #generator-result .card-stats { margin-bottom: 0.8rem; }
-
-#generator-result .stat { font-size: 0.875rem; }
-
-#generator-result .card-exercises {
-  font-size: 0.875rem;
-  padding-top: 0.7rem;
-}
 
 .recap-actions {
   display: flex;
