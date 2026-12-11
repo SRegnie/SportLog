@@ -530,50 +530,20 @@ h2 {
 
 .recap-actions .btn.primary { flex: 1; margin-top: 0; }
 
-.chip-presets {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+select[multiple] {
+  min-height: 0;
+  height: 10.5rem;
+  padding: 0.3rem 0.6rem;
 }
 
-.chip-presets .btn.small { margin-top: 0; width: auto; }
-
-.chip-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0.45rem;
-  margin-top: 0.7rem;
+select[multiple] option {
+  padding: 0.45rem 0.3rem;
+  border-radius: 8px;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.65rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-dim);
-  font-size: 0.875rem;
-  text-transform: none;
-  letter-spacing: normal;
-  margin-bottom: 0;
-  cursor: pointer;
-  user-select: none;
-}
-
-.chip:active { filter: brightness(1.2); }
-
-.chip input {
-  accent-color: var(--accent);
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-}
-
-.chip:has(input:checked) {
+select[multiple] option:checked {
+  background: var(--accent-dark);
   color: var(--text);
-  border-color: var(--accent);
 }
 
 .stepper {

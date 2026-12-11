@@ -38,11 +38,28 @@ function canonicalEquipment(selection) {
   return core.EQUIPMENT_OPTIONS.map((option) => option.id).filter((id) => selection.includes(id));
 }
 
-const EQUIPMENT_PRESETS = {
-  none: [],
-  maison: ['elastique', 'halteres', 'kettlebell', 'traction', 'banc', 'corde'],
-  salle: core.EQUIPMENT_OPTIONS.map((option) => option.id),
-};
+function buildEquipmentSelect() {
+  const select = document.getElementById('g-equipment');
+  select.innerHTML = '';
+  for (const option of core.EQUIPMENT_OPTIONS) {
+    const element = document.createElement('option');
+    element.value = option.id;
+    element.textContent = option.label;
+    element.selected = selectedEquipment.includes(option.id);
+    select.appendChild(element);
+  }
+}
+
+function readSelectedEquipment() {
+  const select = document.getElementById('g-equipment');
+  return canonicalEquipment([...select.selectedOptions].map((option) => option.value));
+}
+
+function updateEquipmentSummary() {
+  const count = selectedEquipment.length;
+  const label = document.querySelector('label[for="g-equipment"]');
+  label.textContent = count ? `Matériel disponible (${count})` : 'Matériel disponible';
+}
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -95,64 +112,6 @@ function populateStyleSelect() {
     option.textContent = style.label;
     select.appendChild(option);
   }
-}
-
-function buildEquipmentSelector() {
-  const row = document.getElementById('g-equipment');
-  row.innerHTML = '';
-  for (const option of core.EQUIPMENT_OPTIONS) {
-    const chip = document.createElement('label');
-    chip.className = 'chip';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.equipment = option.id;
-    input.checked = selectedEquipment.includes(option.id);
-    input.addEventListener('change', () => {
-      selectedEquipment = canonicalEquipment(
-        input.checked ? [...selectedEquipment, option.id] : selectedEquipment.filter((id) => id !== option.id)
-      );
-      storage.save(STORE_EQUIPMENT, selectedEquipment);
-      updateEquipmentSummary();
-    });
-    const text = document.createElement('span');
-    text.textContent = option.label;
-    chip.append(input, text);
-    row.appendChild(chip);
-  }
-}
-
-function matchesPreset(selection) {
-  return Object.values(EQUIPMENT_PRESETS).some(
-    (preset) => preset.length === selection.length && preset.every((id) => selection.includes(id))
-  );
-}
-
-function updateEquipmentSummary() {
-  const count = selectedEquipment.length;
-  document.getElementById('g-equipment-label').textContent = count
-    ? `Matériel disponible (${count})`
-    : 'Matériel disponible';
-}
-
-function setEquipmentExpanded(expanded) {
-  document.getElementById('g-equipment').classList.toggle('hidden', !expanded);
-  const toggle = document.getElementById('g-eq-toggle');
-  toggle.setAttribute('aria-expanded', String(expanded));
-  toggle.textContent = expanded ? 'Réduire' : 'Personnaliser';
-}
-
-function syncEquipmentInputs() {
-  for (const input of document.querySelectorAll('#g-equipment input[type="checkbox"]')) {
-    input.checked = selectedEquipment.includes(input.dataset.equipment);
-  }
-}
-
-function applyEquipmentPreset(preset) {
-  selectedEquipment = canonicalEquipment(EQUIPMENT_PRESETS[preset] || []);
-  storage.save(STORE_EQUIPMENT, selectedEquipment);
-  syncEquipmentInputs();
-  updateEquipmentSummary();
-  setEquipmentExpanded(false);
 }
 
 function buildStepper(id, options, initial) {
@@ -581,19 +540,14 @@ if ('serviceWorker' in navigator) {
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
 
-document.getElementById('g-eq-presets').addEventListener('click', (ev) => {
-  const preset = ev.target.dataset.preset;
-  if (preset) applyEquipmentPreset(preset);
+document.getElementById('g-equipment').addEventListener('change', () => {
+  selectedEquipment = readSelectedEquipment();
+  storage.save(STORE_EQUIPMENT, selectedEquipment);
+  updateEquipmentSummary();
 });
 
-document.getElementById('g-eq-toggle').addEventListener('click', () => {
-  const row = document.getElementById('g-equipment');
-  setEquipmentExpanded(row.classList.contains('hidden'));
-});
-
-buildEquipmentSelector();
+buildEquipmentSelect();
 updateEquipmentSummary();
-setEquipmentExpanded(!matchesPreset(selectedEquipment));
 
 buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
 buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);
