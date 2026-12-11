@@ -449,6 +449,56 @@ document.getElementById('gen-retry').addEventListener('click', () => {
 
 document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
 
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+if (isStandalone) {
+  const pullIndicator = document.getElementById('pull-indicator');
+  let pullStartY = null;
+  let pullDistance = 0;
+  let pullRefreshing = false;
+
+  const resetPull = () => {
+    pullStartY = null;
+    pullDistance = 0;
+    pullIndicator.style.transform = '';
+    pullIndicator.classList.remove('visible', 'armed');
+  };
+
+  document.addEventListener('touchstart', (ev) => {
+    if (pullRefreshing || ev.touches.length !== 1) return;
+    if (window.scrollY > 0) return;
+    if (ev.target.closest('.overlay')) return;
+    pullStartY = ev.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (ev) => {
+    if (pullStartY === null || pullRefreshing) return;
+    pullDistance = core.resistedPull(ev.touches[0].clientY - pullStartY);
+    if (pullDistance > 0) {
+      ev.preventDefault();
+      pullIndicator.style.transform = `translateY(${pullDistance}px)`;
+      pullIndicator.classList.add('visible');
+      pullIndicator.classList.toggle('armed', core.shouldRefreshOnRelease(pullDistance));
+    } else {
+      resetPull();
+    }
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (pullStartY === null) return;
+    if (core.shouldRefreshOnRelease(pullDistance)) {
+      pullRefreshing = true;
+      pullIndicator.classList.add('refreshing');
+      pullIndicator.classList.remove('armed');
+      window.location.reload();
+      return;
+    }
+    resetPull();
+  });
+
+  document.addEventListener('touchcancel', resetPull);
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
