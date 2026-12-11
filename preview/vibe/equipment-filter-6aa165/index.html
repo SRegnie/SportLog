@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=36">
+  <link rel="stylesheet" href="styles.css?v=37">
 
 
 </head>
@@ -38,8 +38,14 @@
         </div>
 
         <div class="field">
-          <label for="g-equipment">Matériel disponible</label>
-          <select id="g-equipment" multiple size="6" aria-label="Matériel disponible"></select>
+          <details class="equipment-picker" id="g-eq-picker">
+            <summary aria-label="Matériel disponible">
+              <span class="eq-name">Matériel</span>
+              <span class="eq-value" id="g-eq-value">Aucun</span>
+              <span class="chev" aria-hidden="true">▾</span>
+            </summary>
+            <select id="g-equipment" multiple size="6" aria-label="Matériel disponible"></select>
+          </details>
         </div>
 
         <div class="field-row">
@@ -137,7 +143,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="core.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

@@ -55,10 +55,17 @@ function readSelectedEquipment() {
   return canonicalEquipment([...select.selectedOptions].map((option) => option.value));
 }
 
+function equipmentSummaryText() {
+  if (selectedEquipment.length === 0) return 'Aucun';
+  const labels = core.EQUIPMENT_OPTIONS
+    .filter((option) => selectedEquipment.includes(option.id))
+    .map((option) => option.label);
+  if (labels.length <= 2) return labels.join(', ');
+  return `${labels[0]}, ${labels[1]} +${labels.length - 2}`;
+}
+
 function updateEquipmentSummary() {
-  const count = selectedEquipment.length;
-  const label = document.querySelector('label[for="g-equipment"]');
-  label.textContent = count ? `Matériel disponible (${count})` : 'Matériel disponible';
+  document.getElementById('g-eq-value').textContent = equipmentSummaryText();
 }
 
 function uid() {
@@ -544,6 +551,11 @@ document.getElementById('g-equipment').addEventListener('change', () => {
   selectedEquipment = readSelectedEquipment();
   storage.save(STORE_EQUIPMENT, selectedEquipment);
   updateEquipmentSummary();
+});
+
+document.addEventListener('click', (ev) => {
+  const picker = document.getElementById('g-eq-picker');
+  if (picker.open && !picker.contains(ev.target)) picker.open = false;
 });
 
 buildEquipmentSelect();
