@@ -240,21 +240,22 @@ function readGeneratorParams() {
 }
 
 function renderGeneratedSession() {
-  const { params, exercises: picked } = generatedSession;
+  const { params, exercises } = generatedSession;
+  const summary = core.summarizeGeneratedSession(params, exercises);
   document.getElementById('generator-form').classList.add('hidden');
   document.getElementById('generator-result').classList.remove('hidden');
   document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
+  document.getElementById('gen-duration').textContent = core.formatRest(summary.totalSeconds);
   document.getElementById('gen-recap').innerHTML = `
-    <span class="stat"><b>${picked.length}</b> ${t('stats.exercises')}</span>
-    <span class="stat"><b>${params.rounds}</b> ${t('stats.rounds')}</span>
-    <span class="stat"><b>${core.estimateSessionDuration(params)}</b> ${t('stats.min')}</span>
-    <span class="stat"><b>${params.workTime}</b> ${t('stats.perEx')}</span>
-    <span class="stat">${t('stats.rest')} <b>${core.formatRest(params.restTime)}</b></span>
-    <span class="stat">${t('stats.restRounds')} <b>${core.formatRest(params.restBetweenRounds)}</b></span>`;
+    <div><dt>${t('stats.exercises')}</dt><dd>${summary.exerciseCount}</dd></div>
+    <div><dt>${t('stats.rounds')}</dt><dd>${summary.rounds}</dd></div>
+    <div><dt>${t('recap.work')}</dt><dd>${core.formatRest(summary.workTime)}</dd></div>
+    <div><dt>${t('recap.exerciseRest')}</dt><dd>${core.formatRest(summary.restTime)}</dd></div>
+    <div><dt>${t('recap.roundRest')}</dt><dd>${core.formatRest(summary.restBetweenRounds)}</dd></div>`;
   const list = document.getElementById('gen-exercise-list');
   list.innerHTML = '';
-  picked.forEach((ex, index) => {
-    const row = document.createElement('div');
+  summary.exercises.forEach((ex, index) => {
+    const row = document.createElement('li');
     row.className = 'generated-exercise';
     const order = document.createElement('span');
     order.className = 'ex-order';
@@ -298,7 +299,7 @@ function logGeneratedSession() {
     date: new Date().toISOString().slice(0, 10),
     number: core.nextSessionNumber(sessions),
     rounds: params.rounds,
-    duration: core.estimateSessionDuration(params),
+    duration: Math.max(1, Math.ceil(core.summarizeGeneratedSession(params, picked).totalSeconds / 60)),
     workTime: params.workTime,
     restTime: params.restTime,
     exercises: picked.map((e) => e.id),
