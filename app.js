@@ -993,10 +993,14 @@ function setLanguage(nextLang) {
   renderSessions();
   renderExercises();
   renderTimer();
-  document.getElementById('lang-select').value = lang;
+  document.querySelectorAll('.lang-flag').forEach((flag) => {
+    flag.classList.toggle('active', flag.dataset.lang === lang);
+  });
 }
 
-document.getElementById('lang-select').addEventListener('change', (ev) => setLanguage(ev.target.value));
+document.querySelectorAll('.lang-flag').forEach((flag) => {
+  flag.addEventListener('click', () => setLanguage(flag.dataset.lang));
+});
 
 applyTranslations();
 populateCategorySelect(document.getElementById('f-ex-category'));
@@ -1006,7 +1010,9 @@ applyTheme(themeId);
 
 buildSteppers();
 document.getElementById('g-style').value = 'full';
-document.getElementById('lang-select').value = lang;
+document.querySelectorAll('.lang-flag').forEach((flag) => {
+  flag.classList.toggle('active', flag.dataset.lang === lang);
+});
 renderTimer();
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
