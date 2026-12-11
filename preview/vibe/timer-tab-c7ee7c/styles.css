@@ -31,10 +31,17 @@ body {
   text-align: center;
 }
 
-.theme-button {
+.header-actions {
   position: absolute;
-  right: 1rem;
   top: calc(env(safe-area-inset-top) + 1rem);
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lang-flag,
+.theme-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -45,24 +52,18 @@ body {
   border-radius: 50%;
   color: var(--text-dim);
   cursor: pointer;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
+.lang-flag.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lang-flag:active,
 .theme-button:active { color: var(--accent); }
-
-=======
-.lang-select {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 1.25rem);
-  right: 1rem;
-  width: auto;
-  min-height: 0;
-  padding: 0.3rem 0.6rem;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-dim);
-  font-size: 0.8rem;
-}
 
 .app-header h1 {
   font-size: 1.5rem;
