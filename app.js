@@ -400,6 +400,371 @@ function closeExerciseSheet() {
   document.getElementById('fab').classList.remove('hidden');
 }
 
+let timerMode = 'countdown';
+let timerState = null;
+let timerTicker = null;
+let timerAudio = null;
+
+function timerOptions(field) {
+  const { min, max } = core.TIMER_LIMITS[field];
+  const options = [];
+  for (let value = min; value <= max; value += core.TIMER_STEPS[field]) options.push(value);
+  return options;
+}
+
+const TIMER_STEPPER_FIELDS = [
+  ['t-duration', 'duration', 60],
+  ['t-prepare', 'prepare', 10],
+  ['t-work', 'work', 30],
+  ['t-rest', 'rest', 15],
+  ['t-rounds', 'rounds', 4],
+  ['t-round-rest', 'roundRest', 60],
+  ['t-interval-prepare', 'prepare', 10],
+];
+
+function buildTimerSteppers() {
+  for (const [id, field, fallback] of TIMER_STEPPER_FIELDS) {
+    const root = document.getElementById(id);
+    const current = root._getValue ? root._getValue() : fallback;
+    buildStepper(id, timerOptions(field), current);
+  }
+}
+
+function currentTimerConfig() {
+  if (timerMode === 'countdown') {
+    return {
+      mode: 'countdown',
+      duration: document.getElementById('t-duration')._getValue(),
+      prepare: document.getElementById('t-prepare')._getValue(),
+    };
+  }
+  if (timerMode === 'interval') {
+    return {
+      mode: 'interval',
+      work: document.getElementById('t-work')._getValue(),
+      rest: document.getElementById('t-rest')._getValue(),
+      roundRest: document.getElementById('t-round-rest')._getValue(),
+      rounds: document.getElementById('t-rounds')._getValue(),
+      prepare: document.getElementById('t-interval-prepare')._getValue(),
+    };
+  }
+  return { mode: 'stopwatch' };
+}
+
+function stopTimerTicker() {
+  if (timerTicker === null) return;
+  clearInterval(timerTicker);
+  timerTicker = null;
+}
+
+function startTimerTicker() {
+  stopTimerTicker();
+  const period = timerState.mode === 'stopwatch' ? 50 : 200;
+  timerTicker = setInterval(() => {
+    const previousPhase = timerState.phase;
+    const previousRemaining = timerState.remaining;
+    const result = core.tickTimer(timerState, Date.now());
+    timerState = result.state;
+    playTimerEvents(result.events, previousPhase, previousRemaining);
+    renderTimer();
+    if (timerState.status === core.TIMER_STATUS.FINISHED) stopTimerTicker();
+  }, period);
+}
+
+function audioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  timerAudio = timerAudio || new Ctx();
+  if (timerAudio.state === 'suspended') timerAudio.resume();
+  return timerAudio;
+}
+
+function playBellStrike(ctx, at, scale) {
+  const partials = [
+    [1, 1, 2.4],
+    [2.01, 0.6, 1.8],
+    [2.94, 0.42, 1.2],
+    [4.07, 0.26, 0.8],
+    [5.43, 0.16, 0.5],
+  ];
+  for (const [ratio, amp, decay] of partials) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 640 * ratio;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(0.22 * amp * scale, at + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    osc.connect(env);
+    env.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + decay + 0.05);
+  }
+}
+
+function playFinishBell() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  playBellStrike(ctx, at, 1);
+  playBellStrike(ctx, at + 0.45, 0.85);
+}
+
+let whistleNoise = null;
+
+function whistleNoiseBuffer(ctx) {
+  if (whistleNoise) return whistleNoise;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  whistleNoise = buffer;
+  return buffer;
+}
+
+function playWhistle() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  const duration = 0.85;
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, at);
+  master.gain.exponentialRampToValueAtTime(0.5, at + 0.015);
+  master.gain.setValueAtTime(0.5, at + duration - 0.07);
+  master.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  master.connect(ctx.destination);
+
+  const trill = ctx.createOscillator();
+  trill.type = 'sine';
+  trill.frequency.value = 34;
+  const trillDepth = ctx.createGain();
+  trillDepth.gain.value = 0.18;
+
+  const carrier = ctx.createOscillator();
+  carrier.type = 'square';
+  carrier.frequency.setValueAtTime(2300, at);
+  carrier.frequency.linearRampToValueAtTime(2500, at + duration);
+  const wobble = ctx.createGain();
+  wobble.gain.value = 140;
+  trill.connect(wobble);
+  wobble.connect(carrier.frequency);
+
+  const toneFilter = ctx.createBiquadFilter();
+  toneFilter.type = 'lowpass';
+  toneFilter.frequency.value = 6500;
+  const tone = ctx.createGain();
+  tone.gain.value = 0.22;
+  trillDepth.connect(tone.gain);
+  carrier.connect(toneFilter);
+  toneFilter.connect(tone);
+  tone.connect(master);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = whistleNoiseBuffer(ctx);
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 2500;
+  noiseFilter.Q.value = 1.2;
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.value = 0.1;
+  trillDepth.connect(noiseGain.gain);
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+
+  carrier.start(at);
+  carrier.stop(at + duration);
+  trill.start(at);
+  trill.stop(at + duration);
+  noise.start(at);
+  noise.stop(at + duration);
+}
+
+function playWoodBlock() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  for (const [frequency, amp, decay] of [[880, 0.25, 0.1], [420, 0.2, 0.07]]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(frequency, at);
+    osc.frequency.exponentialRampToValueAtTime(frequency * 0.7, at + decay);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(amp, at + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    osc.connect(env);
+    env.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + decay + 0.05);
+  }
+}
+
+function playCountdownTick() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = 1250;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(0.12, at + 0.005);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+  osc.connect(env);
+  env.connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + 0.12);
+}
+
+function flashTimerDisplay() {
+  const display = document.getElementById('timer-display');
+  display.classList.add('flash');
+  setTimeout(() => display.classList.remove('flash'), 500);
+}
+
+function playTimerEvents(events, previousPhase, previousRemaining) {
+  if (events.includes('finish')) {
+    playFinishBell();
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    flashTimerDisplay();
+    return;
+  }
+  if (events.includes('phaseEnd')) {
+    if (previousPhase === core.TIMER_PHASES.PREPARE) playWhistle();
+    else playWoodBlock();
+    if (navigator.vibrate) navigator.vibrate(150);
+    flashTimerDisplay();
+    return;
+  }
+  if (timerState.status !== core.TIMER_STATUS.RUNNING) return;
+  for (const second of [3, 2, 1]) {
+    if (previousRemaining > second * 1000 && timerState.remaining <= second * 1000) playCountdownTick();
+  }
+}
+
+function renderTimerPhase() {
+  const phaseEl = document.getElementById('timer-phase');
+  if (timerState.status === core.TIMER_STATUS.FINISHED) {
+    phaseEl.textContent = t('timer.finished');
+    return;
+  }
+  if (!timerState.phase || timerState.phase === core.TIMER_PHASES.COUNTDOWN) {
+    phaseEl.textContent = '';
+    return;
+  }
+  let label = t(`timer.phase.${timerState.phase}`);
+  if (timerState.mode === 'interval') {
+    label += ` · ${t('timer.phaseCount', { round: timerState.round, rounds: timerState.rounds })}`;
+  }
+  phaseEl.textContent = label;
+}
+
+function renderTimerLaps() {
+  const lapsEl = document.getElementById('timer-laps');
+  const laps = timerState && timerState.laps ? core.lapSplits(timerState) : [];
+  lapsEl.classList.toggle('hidden', laps.length === 0);
+  lapsEl.innerHTML = '';
+  for (const lap of [...laps].reverse()) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'lap-label';
+    label.textContent = t('timer.lapLabel', { number: lap.number });
+    const split = document.createElement('span');
+    split.className = 'lap-split';
+    split.textContent = core.formatStopwatch(lap.split);
+    const total = document.createElement('span');
+    total.className = 'lap-total';
+    total.textContent = core.formatStopwatch(lap.total);
+    li.append(label, split, total);
+    lapsEl.appendChild(li);
+  }
+}
+
+function renderTimer() {
+  const setup = document.getElementById('timer-setup');
+  const run = document.getElementById('timer-run');
+  const startBtn = document.getElementById('timer-start');
+  const lapBtn = document.getElementById('timer-lap');
+  const displayEl = document.getElementById('timer-display');
+  const phaseEl = document.getElementById('timer-phase');
+  const status = timerState ? timerState.status : core.TIMER_STATUS.IDLE;
+  const idle = status === core.TIMER_STATUS.IDLE;
+  const minimal = timerMode !== 'stopwatch' && idle;
+
+  setup.classList.toggle('hidden', timerMode === 'stopwatch' || !idle);
+  document.getElementById('timer-countdown-fields').classList.toggle('hidden', timerMode !== 'countdown');
+  document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
+  run.classList.remove('hidden');
+  run.classList.toggle('minimal', minimal);
+  run.classList.remove('phase-prepare', 'phase-work', 'phase-rest');
+  const phase = timerState && timerState.phase;
+  if (!idle && phase) {
+    run.classList.add(phase === core.TIMER_PHASES.REST || phase === core.TIMER_PHASES.ROUND_REST
+      ? 'phase-rest'
+      : `phase-${phase}`);
+  }
+
+  if (timerMode === 'stopwatch') {
+    displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
+    phaseEl.textContent = '';
+  } else if (idle) {
+    const config = currentTimerConfig();
+    displayEl.textContent = core.formatClock((timerMode === 'countdown' ? config.duration : config.work) * 1000);
+    phaseEl.textContent = '';
+  } else {
+    displayEl.textContent = core.formatClock(timerState.remaining);
+    renderTimerPhase();
+  }
+
+  startBtn.textContent = status === core.TIMER_STATUS.RUNNING
+    ? t('timer.pause')
+    : status === core.TIMER_STATUS.PAUSED
+      ? t('timer.resume')
+      : t('timer.start');
+  lapBtn.classList.toggle('hidden', !(timerMode === 'stopwatch' && (status === core.TIMER_STATUS.RUNNING || status === core.TIMER_STATUS.PAUSED)));
+  renderTimerLaps();
+}
+
+function handleTimerStart() {
+  const now = Date.now();
+  if (!timerState || timerState.status === core.TIMER_STATUS.IDLE || timerState.status === core.TIMER_STATUS.FINISHED) {
+    const config = currentTimerConfig();
+    const errors = core.validateTimerConfig(config);
+    if (errors.length > 0) {
+      showToast(t(`errors.${errors[0]}`));
+      return;
+    }
+    timerState = core.startTimer(core.createTimer(config), now);
+    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playWhistle();
+    startTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
+    timerState = core.pauseTimer(timerState, now);
+    stopTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.PAUSED) {
+    timerState = core.resumeTimer(timerState, now);
+    startTimerTicker();
+  }
+  renderTimer();
+}
+
+function handleTimerReset() {
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) {
+    timerState = core.resetTimer(timerState);
+  }
+  stopTimerTicker();
+  renderTimer();
+}
+
+function handleTimerModeSwitch(button) {
+  if (button.dataset.timerMode === timerMode) return;
+  timerMode = button.dataset.timerMode;
+  document.querySelectorAll('.timer-mode').forEach((b) => b.classList.toggle('active', b === button));
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) stopTimerTicker();
+  timerState = null;
+  renderTimer();
+}
+
 let themeId = core.loadThemeId(localStorage, STORE_THEME);
 
 const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -535,6 +900,17 @@ document.getElementById('gen-retry').addEventListener('click', () => {
 
 document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
 
+document.getElementById('timer-start').addEventListener('click', handleTimerStart);
+document.getElementById('timer-reset').addEventListener('click', handleTimerReset);
+document.getElementById('timer-lap').addEventListener('click', () => {
+  if (!timerState) return;
+  timerState = core.addLap(timerState, Date.now());
+  renderTimer();
+});
+document.querySelectorAll('.timer-mode').forEach((button) => {
+  button.addEventListener('click', () => handleTimerModeSwitch(button));
+});
+
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 if (isStandalone) {
@@ -603,6 +979,19 @@ function buildSteppers() {
     const current = root._getValue ? root._getValue() : fallback;
     buildStepper(id, options, current);
   }
+  buildTimerSteppers();
+}
+
+function syncLangPicker() {
+  document.getElementById('lang-button').dataset.lang = lang;
+  document.querySelectorAll('.lang-option').forEach((option) => {
+    option.setAttribute('aria-selected', String(option.dataset.lang === lang));
+  });
+}
+
+function closeLangMenu() {
+  document.getElementById('lang-menu').classList.add('hidden');
+  document.getElementById('lang-button').setAttribute('aria-expanded', 'false');
 }
 
 function setLanguage(nextLang) {
@@ -615,10 +1004,26 @@ function setLanguage(nextLang) {
   if (generatedSession) renderGeneratedSession();
   renderSessions();
   renderExercises();
-  document.getElementById('lang-select').value = lang;
+  renderTimer();
+  syncLangPicker();
 }
 
-document.getElementById('lang-select').addEventListener('change', (ev) => setLanguage(ev.target.value));
+document.querySelectorAll('.lang-option').forEach((option) => {
+  option.addEventListener('click', () => {
+    closeLangMenu();
+    if (option.dataset.lang !== lang) setLanguage(option.dataset.lang);
+  });
+});
+
+document.getElementById('lang-button').addEventListener('click', () => {
+  const menu = document.getElementById('lang-menu');
+  const isHidden = menu.classList.toggle('hidden');
+  document.getElementById('lang-button').setAttribute('aria-expanded', String(!isHidden));
+});
+
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('.lang-picker')) closeLangMenu();
+});
 
 applyTranslations();
 populateCategorySelect(document.getElementById('f-ex-category'));
@@ -628,7 +1033,8 @@ applyTheme(themeId);
 
 buildSteppers();
 document.getElementById('g-style').value = 'full';
-document.getElementById('lang-select').value = lang;
+syncLangPicker();
+renderTimer();
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
   exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);

@@ -8,6 +8,8 @@
   --accent: #22d3ee;
   --accent-dark: #0891b2;
   --danger: #f87171;
+  --ok: #4ade80;
+  --warn: #fbbf24;
   --radius: 12px;
 }
 
@@ -29,10 +31,17 @@ body {
   text-align: center;
 }
 
-.theme-button {
+.header-actions {
   position: absolute;
-  right: 1rem;
   top: calc(env(safe-area-inset-top) + 1rem);
+  right: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lang-button,
+.theme-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -43,28 +52,63 @@ body {
   border-radius: 50%;
   color: var(--text-dim);
   cursor: pointer;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
+.lang-button .flag-fr,
+.lang-button .flag-en { display: none; }
+
+.lang-button[data-lang="fr"] .flag-fr { display: block; }
+.lang-button[data-lang="en"] .flag-en { display: block; }
+
+.lang-button:active,
 .theme-button:active { color: var(--accent); }
 
-=======
-.lang-select {
+.lang-picker { position: relative; }
+
+.lang-menu {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 1.25rem);
-  right: 1rem;
-  width: auto;
-  min-height: 0;
-  padding: 0.3rem 0.6rem;
-  background: transparent;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  padding: 0.3rem;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-dim);
-  font-size: 0.8rem;
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+  z-index: 30;
 }
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lang-option[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lang-option:active { background: var(--surface-2); }
 
 .app-header h1 {
   font-size: 1.5rem;
   letter-spacing: 0.05em;
+  padding: 0 4.75rem;
 }
 
 .subtitle {
@@ -72,6 +116,7 @@ body {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.15em;
+  padding: 0 4.75rem;
 }
 
 .tabs {
@@ -647,3 +692,113 @@ h2 {
   color: var(--accent);
   font-weight: 700;
 }
+
+.timer-modes {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.25rem;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.timer-mode {
+  flex: 1;
+  min-height: 2.75rem;
+  border: none;
+  border-radius: calc(var(--radius) - 4px);
+  background: none;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.timer-mode.active {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.timer-display {
+  font-size: 4rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.timer-display.flash {
+  animation: timer-flash 0.5s ease-out;
+}
+
+#timer-run.phase-rest .timer-display,
+#timer-run.phase-rest .timer-phase { color: var(--ok); }
+
+#timer-run.phase-prepare .timer-display,
+#timer-run.phase-prepare .timer-phase { color: var(--warn); }
+
+#timer-run.phase-work .timer-display { color: var(--accent); }
+
+@keyframes timer-flash {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.06); filter: brightness(1.7); }
+}
+
+.timer-phase {
+  min-height: 1.5rem;
+  text-align: center;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.timer-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+#timer-run.minimal .timer-display,
+#timer-run.minimal .timer-phase,
+#timer-run.minimal .timer-laps,
+#timer-run.minimal #timer-reset,
+#timer-run.minimal #timer-lap {
+  display: none;
+}
+
+.timer-actions .btn.icon {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.timer-actions .btn.primary { flex: 1; margin-top: 0; }
+
+.timer-laps {
+  list-style: none;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.timer-laps li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.lap-label { flex: 1; color: var(--text-dim); font-size: 0.9rem; }
+
+.lap-split { color: var(--text); font-weight: 600; }
+
+.lap-total { color: var(--text-dim); font-size: 0.9rem; }

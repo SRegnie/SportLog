@@ -99,6 +99,37 @@ const core = (() => {
       'aria.rest': 'Repos en secondes',
       'aria.roundRest': 'Repos entre les tours en secondes',
       'aria.style': 'Style de séance',
+      'tabs.timer': 'Minuteur',
+      'timer.mode.countdown': 'Minuteur',
+      'timer.mode.stopwatch': 'Chrono',
+      'timer.mode.interval': 'Intervalles',
+      'timer.duration': 'Durée (s)',
+      'timer.prepare': 'Départ différé (s)',
+      'timer.work': 'Travail (s)',
+      'timer.rest': 'Repos (s)',
+      'timer.roundRest': 'Repos entre les tours (s)',
+      'timer.rounds': 'Tours',
+      'timer.start': 'Démarrer',
+      'timer.pause': 'Pause',
+      'timer.resume': 'Reprendre',
+      'timer.reset': 'Réinitialiser',
+      'timer.lap': 'Tour',
+      'timer.lapLabel': 'Tour {number}',
+      'timer.phase.prepare': 'Préparation',
+      'timer.phase.work': 'Travail',
+      'timer.phase.rest': 'Repos',
+      'timer.phase.roundRest': 'Repos entre les tours',
+      'timer.phaseCount': 'Tour {round}/{rounds}',
+      'timer.finished': 'Terminé !',
+      'errors.TIMER_DURATION': 'La durée du minuteur doit être entre 5 et 600 secondes',
+      'errors.TIMER_PREPARE': 'Le départ différé doit être entre 0 et 30 secondes',
+      'errors.TIMER_WORK': 'Le temps de travail doit être entre 5 et 300 secondes',
+      'errors.TIMER_REST': 'Le temps de repos doit être entre 0 et 120 secondes',
+      'errors.TIMER_ROUND_REST': 'Le repos entre les tours doit être entre 0 et 300 secondes',
+      'errors.TIMER_ROUNDS': 'Le nombre de tours doit être entre 1 et 20',
+      'aria.timerDuration': 'Durée du minuteur en secondes',
+      'aria.timerPrepare': 'Départ différé en secondes',
+      'aria.timerWork': 'Temps de travail en secondes',
       'aria.theme': 'Choisir un thème',
       'themeSheet.title': 'Thème',
     },
@@ -177,6 +208,37 @@ const core = (() => {
       'aria.rest': 'Rest in seconds',
       'aria.roundRest': 'Rest between rounds in seconds',
       'aria.style': 'Workout style',
+      'tabs.timer': 'Timer',
+      'timer.mode.countdown': 'Countdown',
+      'timer.mode.stopwatch': 'Stopwatch',
+      'timer.mode.interval': 'Intervals',
+      'timer.duration': 'Duration (s)',
+      'timer.prepare': 'Delayed start (s)',
+      'timer.work': 'Work (s)',
+      'timer.rest': 'Rest (s)',
+      'timer.roundRest': 'Rest between rounds (s)',
+      'timer.rounds': 'Rounds',
+      'timer.start': 'Start',
+      'timer.pause': 'Pause',
+      'timer.resume': 'Resume',
+      'timer.reset': 'Reset',
+      'timer.lap': 'Lap',
+      'timer.lapLabel': 'Lap {number}',
+      'timer.phase.prepare': 'Get ready',
+      'timer.phase.work': 'Work',
+      'timer.phase.rest': 'Rest',
+      'timer.phase.roundRest': 'Rest between rounds',
+      'timer.phaseCount': 'Round {round}/{rounds}',
+      'timer.finished': 'Finished!',
+      'errors.TIMER_DURATION': 'The timer duration must be between 5 and 600 seconds',
+      'errors.TIMER_PREPARE': 'The delayed start must be between 0 and 30 seconds',
+      'errors.TIMER_WORK': 'The work time must be between 5 and 300 seconds',
+      'errors.TIMER_REST': 'The rest time must be between 0 and 120 seconds',
+      'errors.TIMER_ROUND_REST': 'The rest between rounds must be between 0 and 300 seconds',
+      'errors.TIMER_ROUNDS': 'The number of rounds must be between 1 and 20',
+      'aria.timerDuration': 'Timer duration in seconds',
+      'aria.timerPrepare': 'Delayed start in seconds',
+      'aria.timerWork': 'Work time in seconds',
       'aria.theme': 'Choose a theme',
       'themeSheet.title': 'Theme',
     },
@@ -838,6 +900,244 @@ const core = (() => {
     return pull >= PULL_TO_REFRESH.THRESHOLD;
   }
 
+  const TIMER_PHASES = {
+    PREPARE: 'prepare',
+    COUNTDOWN: 'countdown',
+    WORK: 'work',
+    REST: 'rest',
+    ROUND_REST: 'roundRest',
+  };
+
+  const TIMER_STATUS = {
+    IDLE: 'idle',
+    RUNNING: 'running',
+    PAUSED: 'paused',
+    FINISHED: 'finished',
+  };
+
+  const TIMER_LIMITS = {
+    duration: { min: 5, max: 600 },
+    prepare: { min: 0, max: 30 },
+    work: { min: 5, max: 300 },
+    rest: { min: 0, max: 120 },
+    roundRest: { min: 0, max: 300 },
+    rounds: { min: 1, max: 20 },
+  };
+
+  const TIMER_STEPS = {
+    duration: 5,
+    prepare: 5,
+    work: 5,
+    rest: 5,
+    roundRest: 15,
+    rounds: 1,
+  };
+
+  const TIMER_ERROR_CODES = {
+    duration: 'TIMER_DURATION',
+    prepare: 'TIMER_PREPARE',
+    work: 'TIMER_WORK',
+    rest: 'TIMER_REST',
+    roundRest: 'TIMER_ROUND_REST',
+    rounds: 'TIMER_ROUNDS',
+  };
+
+  function validateTimerConfig(config) {
+    const errors = [];
+    const check = (field, value) => {
+      const limits = TIMER_LIMITS[field];
+      if (!Number.isInteger(value) || value < limits.min || value > limits.max) {
+        errors.push(TIMER_ERROR_CODES[field]);
+      }
+    };
+    if (config.mode === 'countdown') {
+      check('duration', config.duration);
+      check('prepare', config.prepare || 0);
+    } else if (config.mode === 'interval') {
+      check('work', config.work);
+      check('rest', config.rest);
+      check('roundRest', config.roundRest || 0);
+      check('rounds', config.rounds);
+      check('prepare', config.prepare || 0);
+    }
+    return errors;
+  }
+
+  function createTimer(config) {
+    const state = {
+      mode: config.mode,
+      status: TIMER_STATUS.IDLE,
+      prepareTime: config.prepare || 0,
+      phase: null,
+      remaining: 0,
+      phaseEndAt: null,
+    };
+    if (config.mode === 'countdown') {
+      state.duration = config.duration;
+      state.remaining = config.duration * 1000;
+    } else if (config.mode === 'stopwatch') {
+      state.elapsed = 0;
+      state.startedAt = null;
+      state.laps = [];
+    } else if (config.mode === 'interval') {
+      state.workTime = config.work;
+      state.restTime = config.rest;
+      state.roundRestTime = config.roundRest || 0;
+      state.rounds = config.rounds;
+      state.round = 1;
+      state.remaining = config.work * 1000;
+    }
+    return state;
+  }
+
+  function timerMainPhase(state) {
+    return state.mode === 'countdown' ? TIMER_PHASES.COUNTDOWN : TIMER_PHASES.WORK;
+  }
+
+  function timerPhaseDuration(state, phase) {
+    if (phase === TIMER_PHASES.PREPARE) return state.prepareTime;
+    if (phase === TIMER_PHASES.COUNTDOWN) return state.duration;
+    if (phase === TIMER_PHASES.WORK) return state.workTime;
+    if (phase === TIMER_PHASES.REST) return state.restTime;
+    if (phase === TIMER_PHASES.ROUND_REST) return state.roundRestTime;
+    return 0;
+  }
+
+  function nextIntervalPhase(state, phase, round) {
+    if (phase === TIMER_PHASES.PREPARE) return { phase: TIMER_PHASES.WORK, round: 1 };
+    if (phase === TIMER_PHASES.WORK) {
+      return round < state.rounds ? { phase: TIMER_PHASES.REST, round } : null;
+    }
+    if (phase === TIMER_PHASES.REST) {
+      if (state.roundRestTime > 0) return { phase: TIMER_PHASES.ROUND_REST, round };
+      return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    }
+    if (phase === TIMER_PHASES.ROUND_REST) return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    return null;
+  }
+
+  function timerNextPhase(state) {
+    let next;
+    if (state.mode === 'countdown') {
+      next = state.phase === TIMER_PHASES.PREPARE
+        ? { phase: TIMER_PHASES.COUNTDOWN, round: 1 }
+        : null;
+    } else {
+      next = nextIntervalPhase(state, state.phase, state.round);
+    }
+    while (next && timerPhaseDuration(state, next.phase) === 0) {
+      next = nextIntervalPhase(state, next.phase, next.round);
+    }
+    return next;
+  }
+
+  function startTimer(state, now) {
+    if (state.status !== TIMER_STATUS.IDLE) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.RUNNING, startedAt: now };
+    }
+    const phase = state.prepareTime > 0 ? TIMER_PHASES.PREPARE : timerMainPhase(state);
+    const remaining = timerPhaseDuration(state, phase) * 1000;
+    return {
+      ...state,
+      status: TIMER_STATUS.RUNNING,
+      phase,
+      round: 1,
+      remaining,
+      phaseEndAt: now + remaining,
+    };
+  }
+
+  function pauseTimer(state, now) {
+    if (state.status !== TIMER_STATUS.RUNNING) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.PAUSED, elapsed: timerElapsed(state, now), startedAt: null };
+    }
+    return { ...state, status: TIMER_STATUS.PAUSED, remaining: Math.max(0, state.phaseEndAt - now), phaseEndAt: null };
+  }
+
+  function resumeTimer(state, now) {
+    if (state.status !== TIMER_STATUS.PAUSED) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.RUNNING, startedAt: now };
+    }
+    return { ...state, status: TIMER_STATUS.RUNNING, phaseEndAt: now + state.remaining };
+  }
+
+  function resetTimer(state) {
+    const config = { mode: state.mode, prepare: state.prepareTime };
+    if (state.mode === 'countdown') config.duration = state.duration;
+    if (state.mode === 'interval') {
+      config.work = state.workTime;
+      config.rest = state.restTime;
+      config.roundRest = state.roundRestTime;
+      config.rounds = state.rounds;
+    }
+    return createTimer(config);
+  }
+
+  function timerElapsed(state, now) {
+    if (state.mode !== 'stopwatch' || state.status === TIMER_STATUS.IDLE) return 0;
+    if (state.status === TIMER_STATUS.RUNNING) return state.elapsed + (now - state.startedAt);
+    return state.elapsed;
+  }
+
+  function tickTimer(state, now) {
+    if (state.status !== TIMER_STATUS.RUNNING || state.mode === 'stopwatch') {
+      return { state, events: [] };
+    }
+    const events = [];
+    let next = state;
+    while (next.status === TIMER_STATUS.RUNNING && now >= next.phaseEndAt) {
+      events.push('phaseEnd');
+      const advanced = timerNextPhase(next);
+      if (!advanced) {
+        next = { ...next, status: TIMER_STATUS.FINISHED, phase: null, remaining: 0, phaseEndAt: null };
+        events.push('finish');
+        break;
+      }
+      next = {
+        ...next,
+        phase: advanced.phase,
+        round: advanced.round,
+        phaseEndAt: next.phaseEndAt + timerPhaseDuration(next, advanced.phase) * 1000,
+      };
+    }
+    if (next.status === TIMER_STATUS.RUNNING) {
+      next = { ...next, remaining: next.phaseEndAt - now };
+    }
+    return { state: next, events };
+  }
+
+  function addLap(state, now) {
+    if (state.mode !== 'stopwatch' || state.status !== TIMER_STATUS.RUNNING) return state;
+    return { ...state, laps: [...state.laps, timerElapsed(state, now)] };
+  }
+
+  function lapSplits(state) {
+    return (state.laps || []).map((total, index) => ({
+      number: index + 1,
+      split: total - (state.laps[index - 1] || 0),
+      total,
+    }));
+  }
+
+  function formatClock(ms) {
+    const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  function formatStopwatch(ms) {
+    const centiseconds = Math.max(0, Math.floor(ms / 10));
+    const totalSeconds = Math.floor(centiseconds / 100);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const cs = centiseconds % 100;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  }
+
   function formatRest(seconds) {
     if (seconds >= 60) {
       const minutes = Math.floor(seconds / 60);
@@ -919,6 +1219,22 @@ const core = (() => {
     deleteExercise,
     formatRest,
     formatDate,
+    formatClock,
+    formatStopwatch,
+    TIMER_PHASES,
+    TIMER_STATUS,
+    TIMER_LIMITS,
+    TIMER_STEPS,
+    validateTimerConfig,
+    createTimer,
+    startTimer,
+    pauseTimer,
+    resumeTimer,
+    resetTimer,
+    timerElapsed,
+    tickTimer,
+    addLap,
+    lapSplits,
     THEMES,
     DEFAULT_THEME_ID,
     AUTO_THEME,
