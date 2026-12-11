@@ -982,6 +982,18 @@ function buildSteppers() {
   buildTimerSteppers();
 }
 
+function syncLangPicker() {
+  document.getElementById('lang-button').dataset.lang = lang;
+  document.querySelectorAll('.lang-option').forEach((option) => {
+    option.setAttribute('aria-selected', String(option.dataset.lang === lang));
+  });
+}
+
+function closeLangMenu() {
+  document.getElementById('lang-menu').classList.add('hidden');
+  document.getElementById('lang-button').setAttribute('aria-expanded', 'false');
+}
+
 function setLanguage(nextLang) {
   lang = nextLang;
   core.saveLanguage(localStorage, lang);
@@ -993,13 +1005,24 @@ function setLanguage(nextLang) {
   renderSessions();
   renderExercises();
   renderTimer();
-  document.querySelectorAll('.lang-flag').forEach((flag) => {
-    flag.classList.toggle('active', flag.dataset.lang === lang);
-  });
+  syncLangPicker();
 }
 
-document.querySelectorAll('.lang-flag').forEach((flag) => {
-  flag.addEventListener('click', () => setLanguage(flag.dataset.lang));
+document.querySelectorAll('.lang-option').forEach((option) => {
+  option.addEventListener('click', () => {
+    closeLangMenu();
+    if (option.dataset.lang !== lang) setLanguage(option.dataset.lang);
+  });
+});
+
+document.getElementById('lang-button').addEventListener('click', () => {
+  const menu = document.getElementById('lang-menu');
+  const isHidden = menu.classList.toggle('hidden');
+  document.getElementById('lang-button').setAttribute('aria-expanded', String(!isHidden));
+});
+
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('.lang-picker')) closeLangMenu();
 });
 
 applyTranslations();
@@ -1010,9 +1033,7 @@ applyTheme(themeId);
 
 buildSteppers();
 document.getElementById('g-style').value = 'full';
-document.querySelectorAll('.lang-flag').forEach((flag) => {
-  flag.classList.toggle('active', flag.dataset.lang === lang);
-});
+syncLangPicker();
 renderTimer();
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
