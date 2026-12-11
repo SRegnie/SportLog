@@ -41,23 +41,30 @@ function equipmentLabel(option) {
 }
 
 function buildEquipmentSelect() {
-  const select = document.getElementById('g-equipment');
-  select.innerHTML = '';
+  const list = document.getElementById('g-equipment');
+  list.innerHTML = '';
   const options = [...core.EQUIPMENT_OPTIONS].sort((a, b) =>
     equipmentLabel(a).localeCompare(equipmentLabel(b), lang)
   );
   for (const option of options) {
-    const element = document.createElement('option');
-    element.value = option.id;
-    element.textContent = equipmentLabel(option);
-    element.selected = selectedEquipment.includes(option.id);
-    select.appendChild(element);
+    const row = document.createElement('label');
+    row.className = 'equipment-row';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.equipment = option.id;
+    input.checked = selectedEquipment.includes(option.id);
+    input.addEventListener('change', () => {
+      selectedEquipment = canonicalEquipment(
+        input.checked ? [...selectedEquipment, option.id] : selectedEquipment.filter((id) => id !== option.id)
+      );
+      storage.save(STORE_EQUIPMENT, selectedEquipment);
+      updateEquipmentSummary();
+    });
+    const text = document.createElement('span');
+    text.textContent = equipmentLabel(option);
+    row.append(input, text);
+    list.appendChild(row);
   }
-}
-
-function readSelectedEquipment() {
-  const select = document.getElementById('g-equipment');
-  return canonicalEquipment([...select.selectedOptions].map((option) => option.value));
 }
 
 function equipmentSummaryText() {
@@ -1078,12 +1085,6 @@ populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
 buildThemeOptions();
 applyTheme(themeId);
-
-document.getElementById('g-equipment').addEventListener('change', () => {
-  selectedEquipment = readSelectedEquipment();
-  storage.save(STORE_EQUIPMENT, selectedEquipment);
-  updateEquipmentSummary();
-});
 
 document.addEventListener('click', (ev) => {
   const picker = document.getElementById('g-eq-picker');
