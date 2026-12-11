@@ -1,4 +1,287 @@
 const core = (() => {
+  const SUPPORTED_LANGUAGES = ['fr', 'en'];
+  const DEFAULT_LANGUAGE = 'fr';
+  const STORE_LANGUAGE = 'sportlog.lang';
+
+  const CATEGORY_LABELS = {
+    en: {
+      'Abdominaux / sangle abdominale': 'Abs / core',
+      'Adducteurs': 'Adductors',
+      'Avant-bras / Poigne': 'Forearms / grip',
+      'Biceps': 'Biceps',
+      'Cardio / conditionnement': 'Cardio / conditioning',
+      'Dos / dorsaux': 'Back / lats',
+      'Épaules': 'Shoulders',
+      'Fessiers': 'Glutes',
+      'Mobilité / récupération': 'Mobility / recovery',
+      'Pectoraux': 'Chest',
+      'Quadriceps': 'Quadriceps',
+      'Trapèzes': 'Traps',
+      'Triceps': 'Triceps',
+      'Complets / full body': 'Full body',
+      'Non classé': 'Uncategorized',
+    },
+  };
+
+  const TRANSLATIONS = {
+    fr: {
+      'app.subtitle': 'Circuit training',
+      'settings.language': 'Langue',
+      'tabs.session': 'Séance',
+      'tabs.exercises': 'Exercices',
+      'tabs.sessions': 'Historique',
+      'form.styleLabel': 'Style de séance',
+      'form.rounds': 'Nombre de tours',
+      'form.count': 'Nombre d’exercices',
+      'form.work': 'Durée d’exercice (s)',
+      'form.rest': 'Repos (s)',
+      'form.roundRest': 'Repos entre les tours (s)',
+      'form.generate': 'Crée ma séance',
+      'stepper.previous': 'Valeur précédente',
+      'stepper.next': 'Valeur suivante',
+      'recap.title': 'Ta séance',
+      'recap.back': 'Revenir aux réglages de la séance',
+      'recap.retry': 'Générer une nouvelle séance',
+      'recap.go': 'Go 💪',
+      'stats.exercises': 'exercices',
+      'stats.rounds': 'tours',
+      'stats.min': 'min',
+      'stats.perEx': 's / ex.',
+      'stats.rest': 'repos',
+      'stats.restRounds': 'repos tours',
+      'sessions.empty': 'Aucune séance enregistrée.',
+      'sessions.title': 'Séance #{number}',
+      'sessions.exerciseDeleted': '(supprimé)',
+      'sessions.delete': 'Supprimer',
+      'sessions.confirmDelete': 'Supprimer cette séance ?',
+      'exercises.empty': 'La banque d’exercices est vide.',
+      'exercises.noresult': 'Aucun exercice ne correspond à la recherche.',
+      'search.placeholder': 'Rechercher un exercice…',
+      'search.aria': 'Rechercher un exercice',
+      'fab.newExercise': 'Nouvel exercice',
+      'sheet.title': 'Nouvel exercice',
+      'sheet.close': 'Fermer',
+      'sheet.name': 'Nom de l’exercice',
+      'sheet.nameAria': 'Nom de l’exercice',
+      'sheet.category': 'Catégorie',
+      'sheet.categoryAria': 'Catégorie du nouvel exercice',
+      'sheet.cancel': 'Annuler',
+      'sheet.save': 'Enregistrer',
+      'row.renameAria': 'Renommer l’exercice',
+      'row.deleteAria': 'Supprimer l’exercice',
+      'row.saveAria': 'Enregistrer le nouveau nom',
+      'row.cancelAria': 'Annuler la modification',
+      'toast.exerciseRenamed': 'Exercice renommé',
+      'toast.exerciseAdded': 'Exercice ajouté',
+      'toast.duplicate': 'Cet exercice existe déjà',
+      'toast.emptyBank': 'La banque d’exercices est vide',
+      'toast.nameRequired': 'Le nom de l’exercice est requis',
+      'toast.editFailed': 'Modification impossible',
+      'toast.invalidForm': 'Formulaire invalide',
+      'toast.invalidSession': 'Séance invalide',
+      'toast.sessionSaved': 'Séance enregistrée dans l’historique',
+      'errors.MISSING_DATE': 'La date est requise',
+      'errors.INVALID_NUMBER': 'Le numéro de séance doit être au moins 1',
+      'errors.INVALID_ROUNDS': 'Le nombre de tours doit être au moins 1',
+      'errors.INVALID_DURATION': 'La durée doit être au moins 1 minute',
+      'errors.INVALID_WORK': 'Le temps d’exercice doit être au moins 1 seconde',
+      'errors.INVALID_REST': 'Le temps de repos doit être 0 ou plus',
+      'errors.NO_EXERCISES': 'Sélectionnez au moins un exercice',
+      'errors.GENERATOR_EXERCISE_COUNT': 'Le nombre d’exercices doit être entre 2 et 30',
+      'errors.GENERATOR_WORK_TIME': 'La durée d’exercice doit être entre 10 et 45 secondes',
+      'errors.GENERATOR_REST': 'Le repos entre exercices doit être entre 0 et 30 secondes',
+      'errors.GENERATOR_ROUNDS': 'Le nombre de tours doit être entre 1 et 10',
+      'errors.GENERATOR_ROUND_REST': 'Le repos entre les tours doit être entre 0 et 120 secondes',
+      'errors.GENERATOR_STYLE': 'Choisissez un style de séance',
+      'aria.rounds': 'Nombre de tours',
+      'aria.count': 'Nombre d’exercices',
+      'aria.work': 'Durée d’exercice en secondes',
+      'aria.rest': 'Repos en secondes',
+      'aria.roundRest': 'Repos entre les tours en secondes',
+      'aria.style': 'Style de séance',
+      'tabs.timer': 'Minuteur',
+      'timer.mode.countdown': 'Minuteur',
+      'timer.mode.stopwatch': 'Chrono',
+      'timer.mode.interval': 'Intervalles',
+      'timer.duration': 'Durée (s)',
+      'timer.prepare': 'Départ différé (s)',
+      'timer.work': 'Travail (s)',
+      'timer.rest': 'Repos (s)',
+      'timer.roundRest': 'Repos entre les tours (s)',
+      'timer.rounds': 'Tours',
+      'timer.start': 'Démarrer',
+      'timer.pause': 'Pause',
+      'timer.resume': 'Reprendre',
+      'timer.reset': 'Réinitialiser',
+      'timer.lap': 'Tour',
+      'timer.lapLabel': 'Tour {number}',
+      'timer.phase.prepare': 'Préparation',
+      'timer.phase.work': 'Travail',
+      'timer.phase.rest': 'Repos',
+      'timer.phase.roundRest': 'Repos entre les tours',
+      'timer.phaseCount': 'Tour {round}/{rounds}',
+      'timer.finished': 'Terminé !',
+      'errors.TIMER_DURATION': 'La durée du minuteur doit être entre 5 et 600 secondes',
+      'errors.TIMER_PREPARE': 'Le départ différé doit être entre 0 et 30 secondes',
+      'errors.TIMER_WORK': 'Le temps de travail doit être entre 5 et 300 secondes',
+      'errors.TIMER_REST': 'Le temps de repos doit être entre 0 et 120 secondes',
+      'errors.TIMER_ROUND_REST': 'Le repos entre les tours doit être entre 0 et 300 secondes',
+      'errors.TIMER_ROUNDS': 'Le nombre de tours doit être entre 1 et 20',
+      'aria.timerDuration': 'Durée du minuteur en secondes',
+      'aria.timerPrepare': 'Départ différé en secondes',
+      'aria.timerWork': 'Temps de travail en secondes',
+      'aria.theme': 'Choisir un thème',
+      'themeSheet.title': 'Thème',
+    },
+    en: {
+      'app.subtitle': 'Circuit training',
+      'settings.language': 'Language',
+      'tabs.session': 'Workout',
+      'tabs.exercises': 'Exercises',
+      'tabs.sessions': 'History',
+      'form.styleLabel': 'Workout style',
+      'form.rounds': 'Rounds',
+      'form.count': 'Number of exercises',
+      'form.work': 'Exercise duration (s)',
+      'form.rest': 'Rest (s)',
+      'form.roundRest': 'Rest between rounds (s)',
+      'form.generate': 'Create my workout',
+      'stepper.previous': 'Previous value',
+      'stepper.next': 'Next value',
+      'recap.title': 'Your workout',
+      'recap.back': 'Back to workout settings',
+      'recap.retry': 'Generate a new workout',
+      'recap.go': 'Go 💪',
+      'stats.exercises': 'exercises',
+      'stats.rounds': 'rounds',
+      'stats.min': 'min',
+      'stats.perEx': 's / ex.',
+      'stats.rest': 'rest',
+      'stats.restRounds': 'rest between rounds',
+      'sessions.empty': 'No workouts logged yet.',
+      'sessions.title': 'Workout #{number}',
+      'sessions.exerciseDeleted': '(deleted)',
+      'sessions.delete': 'Delete',
+      'sessions.confirmDelete': 'Delete this workout?',
+      'exercises.empty': 'The exercise bank is empty.',
+      'exercises.noresult': 'No exercise matches your search.',
+      'search.placeholder': 'Search an exercise…',
+      'search.aria': 'Search an exercise',
+      'fab.newExercise': 'New exercise',
+      'sheet.title': 'New exercise',
+      'sheet.close': 'Close',
+      'sheet.name': 'Exercise name',
+      'sheet.nameAria': 'Exercise name',
+      'sheet.category': 'Category',
+      'sheet.categoryAria': 'New exercise category',
+      'sheet.cancel': 'Cancel',
+      'sheet.save': 'Save',
+      'row.renameAria': 'Rename exercise',
+      'row.deleteAria': 'Delete exercise',
+      'row.saveAria': 'Save the new name',
+      'row.cancelAria': 'Cancel edit',
+      'toast.exerciseRenamed': 'Exercise renamed',
+      'toast.exerciseAdded': 'Exercise added',
+      'toast.duplicate': 'This exercise already exists',
+      'toast.emptyBank': 'The exercise bank is empty',
+      'toast.nameRequired': 'Exercise name is required',
+      'toast.editFailed': 'Edit failed',
+      'toast.invalidForm': 'Invalid form',
+      'toast.invalidSession': 'Invalid workout',
+      'toast.sessionSaved': 'Workout saved to history',
+      'errors.MISSING_DATE': 'The date is required',
+      'errors.INVALID_NUMBER': 'The workout number must be at least 1',
+      'errors.INVALID_ROUNDS': 'The number of rounds must be at least 1',
+      'errors.INVALID_DURATION': 'The duration must be at least 1 minute',
+      'errors.INVALID_WORK': 'The exercise time must be at least 1 second',
+      'errors.INVALID_REST': 'The rest time must be 0 or more',
+      'errors.NO_EXERCISES': 'Select at least one exercise',
+      'errors.GENERATOR_EXERCISE_COUNT': 'The number of exercises must be between 2 and 30',
+      'errors.GENERATOR_WORK_TIME': 'The exercise duration must be between 10 and 45 seconds',
+      'errors.GENERATOR_REST': 'The rest between exercises must be between 0 and 30 seconds',
+      'errors.GENERATOR_ROUNDS': 'The number of rounds must be between 1 and 10',
+      'errors.GENERATOR_ROUND_REST': 'The rest between rounds must be between 0 and 120 seconds',
+      'errors.GENERATOR_STYLE': 'Choose a workout style',
+      'aria.rounds': 'Number of rounds',
+      'aria.count': 'Number of exercises',
+      'aria.work': 'Exercise duration in seconds',
+      'aria.rest': 'Rest in seconds',
+      'aria.roundRest': 'Rest between rounds in seconds',
+      'aria.style': 'Workout style',
+      'tabs.timer': 'Timer',
+      'timer.mode.countdown': 'Countdown',
+      'timer.mode.stopwatch': 'Stopwatch',
+      'timer.mode.interval': 'Intervals',
+      'timer.duration': 'Duration (s)',
+      'timer.prepare': 'Delayed start (s)',
+      'timer.work': 'Work (s)',
+      'timer.rest': 'Rest (s)',
+      'timer.roundRest': 'Rest between rounds (s)',
+      'timer.rounds': 'Rounds',
+      'timer.start': 'Start',
+      'timer.pause': 'Pause',
+      'timer.resume': 'Resume',
+      'timer.reset': 'Reset',
+      'timer.lap': 'Lap',
+      'timer.lapLabel': 'Lap {number}',
+      'timer.phase.prepare': 'Get ready',
+      'timer.phase.work': 'Work',
+      'timer.phase.rest': 'Rest',
+      'timer.phase.roundRest': 'Rest between rounds',
+      'timer.phaseCount': 'Round {round}/{rounds}',
+      'timer.finished': 'Finished!',
+      'errors.TIMER_DURATION': 'The timer duration must be between 5 and 600 seconds',
+      'errors.TIMER_PREPARE': 'The delayed start must be between 0 and 30 seconds',
+      'errors.TIMER_WORK': 'The work time must be between 5 and 300 seconds',
+      'errors.TIMER_REST': 'The rest time must be between 0 and 120 seconds',
+      'errors.TIMER_ROUND_REST': 'The rest between rounds must be between 0 and 300 seconds',
+      'errors.TIMER_ROUNDS': 'The number of rounds must be between 1 and 20',
+      'aria.timerDuration': 'Timer duration in seconds',
+      'aria.timerPrepare': 'Delayed start in seconds',
+      'aria.timerWork': 'Work time in seconds',
+      'aria.theme': 'Choose a theme',
+      'themeSheet.title': 'Theme',
+    },
+  };
+
+  function translate(lang, key, vars) {
+    const dictionaries = [TRANSLATIONS[lang], TRANSLATIONS[DEFAULT_LANGUAGE]];
+    let text;
+    for (const dict of dictionaries) {
+      if (dict && key in dict) {
+        text = dict[key];
+        break;
+      }
+    }
+    if (text === undefined) return key;
+    if (vars) {
+      for (const [name, value] of Object.entries(vars)) {
+        text = text.replaceAll(`{${name}}`, String(value));
+      }
+    }
+    return text;
+  }
+
+  function loadLanguage(storage) {
+    const stored = storage.getItem(STORE_LANGUAGE);
+    return SUPPORTED_LANGUAGES.includes(stored) ? stored : DEFAULT_LANGUAGE;
+  }
+
+  function saveLanguage(storage, lang) {
+    if (!SUPPORTED_LANGUAGES.includes(lang)) return;
+    storage.setItem(STORE_LANGUAGE, lang);
+  }
+
+  function categoryLabel(category, lang) {
+    if (lang === DEFAULT_LANGUAGE) return category;
+    return (CATEGORY_LABELS[lang] && CATEGORY_LABELS[lang][category]) || category;
+  }
+
+  function exerciseLabel(exercise, lang) {
+    if (lang === DEFAULT_LANGUAGE) return exercise.name;
+    return exercise.nameEn || exercise.name;
+  }
+
   const EXERCISE_CATEGORIES = [
     'Abdominaux / sangle abdominale',
     'Adducteurs',
@@ -18,40 +301,25 @@ const core = (() => {
 
   const UNCLASSIFIED_CATEGORY = 'Non classé';
 
-  const EQUIPMENT_OPTIONS = [
-    { id: 'elastique', label: 'Élastique de résistance' },
-    { id: 'halteres', label: 'Haltères' },
-    { id: 'kettlebell', label: 'Kettlebell' },
-    { id: 'barre', label: 'Barre + disques' },
-    { id: 'traction', label: 'Barre de traction' },
-    { id: 'paralleles', label: 'Barres parallèles' },
-    { id: 'banc', label: 'Banc / box / step' },
-    { id: 'corde', label: 'Corde à sauter' },
-    { id: 'battle_rope', label: 'Battle rope' },
-    { id: 'ballon', label: 'Slam ball / médecine ball' },
-    { id: 'rameur', label: 'Rameur' },
-    { id: 'velo', label: 'Vélo / elliptique' },
-    { id: 'assault', label: 'Assault bike' },
-    { id: 'tapis', label: 'Tapis de course' },
-  ].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
-
-  const EQUIPMENT_IDS = new Set(EQUIPMENT_OPTIONS.map((option) => option.id));
-
   const SESSION_STYLES = {
     upper: {
       label: 'Haut du corps',
+      labelEn: 'Upper body',
       categories: ['Épaules', 'Pectoraux', 'Dos / dorsaux', 'Biceps', 'Triceps', 'Trapèzes', 'Avant-bras / Poigne'],
     },
     lower: {
       label: 'Bas du corps',
+      labelEn: 'Lower body',
       categories: ['Quadriceps', 'Adducteurs', 'Fessiers'],
     },
     core: {
       label: 'Core training',
+      labelEn: 'Core training',
       categories: ['Abdominaux / sangle abdominale'],
     },
     full: {
       label: 'Full body',
+      labelEn: 'Full body',
       categories: [
         'Abdominaux / sangle abdominale',
         'Adducteurs',
@@ -96,121 +364,121 @@ const core = (() => {
   );
 
   const DEFAULT_EXERCISES = [
-    { name: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Ciseaux abdominaux', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Crunches', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Crunches rameur', category: 'Abdominaux / sangle abdominale', equipment: [['rameur']] },
-    { name: 'Dead bugs', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Gainage côté', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Gainage simple', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Gainage simple + déplacer poids gauche-droite', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Gainage toucher épaules', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Gainage toucher orteils', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Genou gauche coude droite + inverse', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Leg raises', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Levée de jambe', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Mountain climbers', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Mountain climber + pompe / à genou', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche avec saut', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche avion', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche / + coups de poings en avant', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche touche épaule', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Planche touche épaule et orteils', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Russian twists', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Sit-ups', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Shoulder taps', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Superman', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Touché épaule sur tapis / army', category: 'Abdominaux / sangle abdominale' },
-    { name: 'V-ups', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Squats Malasana', category: 'Adducteurs' },
-    { name: 'Squats sumo', category: 'Adducteurs' },
-    { name: 'Pull-ups', category: 'Avant-bras / Poigne', equipment: [['traction']] },
-    { name: 'Rowing', category: 'Avant-bras / Poigne', equipment: [['rameur']] },
-    { name: 'Rowing inversé', category: 'Avant-bras / Poigne', equipment: [['traction']] },
-    { name: 'Curl biceps barre supination', category: 'Avant-bras / Poigne', equipment: [['barre']] },
-    { name: 'Curl biceps haltère', category: 'Avant-bras / Poigne', equipment: [['halteres']] },
-    { name: 'Rowing unilatéral haltère / bûcheron', category: 'Avant-bras / Poigne', equipment: [['halteres']] },
-    { name: 'Tirage corde infinie', category: 'Avant-bras / Poigne', equipment: [['elastique']] },
-    { name: 'Tirage ski', category: 'Avant-bras / Poigne', equipment: [['rameur']] },
-    { name: 'Curl biceps élastique', category: 'Biceps', equipment: [['elastique']] },
-    { name: 'Curl biceps marteau à l’élastique', category: 'Biceps', equipment: [['elastique']] },
-    { name: 'Curl unilatéral à l’élastique', category: 'Biceps', equipment: [['elastique']] },
-    { name: 'Maintien isométrique à 90°', category: 'Biceps', equipment: [['halteres'], ['elastique']] },
-    { name: 'Tractions supination', category: 'Biceps', equipment: [['traction']] },
-    { name: 'Assault bike', category: 'Cardio / conditionnement', equipment: [['assault']] },
-    { name: 'Battle rope', category: 'Cardio / conditionnement', equipment: [['battle_rope']] },
-    { name: 'Burpee walk', category: 'Cardio / conditionnement' },
-    { name: 'Burpees', category: 'Cardio / conditionnement' },
-    { name: 'Corde à sauter', category: 'Cardio / conditionnement', equipment: [['corde']] },
-    { name: 'Jumping jacks', category: 'Cardio / conditionnement' },
-    { name: 'Jumping jacks + squats', category: 'Cardio / conditionnement' },
-    { name: 'Montées de genoux sur place', category: 'Cardio / conditionnement' },
-    { name: 'Rameur', category: 'Cardio / conditionnement', equipment: [['rameur']] },
-    { name: 'Sautiller sur place', category: 'Cardio / conditionnement' },
-    { name: 'Shadow boxing', category: 'Cardio / conditionnement' },
-    { name: 'Sprint sur place (tipping)', category: 'Cardio / conditionnement' },
-    { name: 'Sprint tapis de course', category: 'Cardio / conditionnement', equipment: [['tapis']] },
-    { name: 'Vélo', category: 'Cardio / conditionnement', equipment: [['velo']] },
-    { name: 'Vélo elliptique', category: 'Cardio / conditionnement', equipment: [['velo']] },
-    { name: 'Soulevé de terre', category: 'Dos / dorsaux', equipment: [['barre'], ['halteres']] },
-    { name: 'Développé couché', category: 'Épaules', equipment: [['barre', 'banc']] },
-    { name: 'Développé épaules à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Dips', category: 'Épaules', equipment: [['paralleles']] },
-    { name: 'Dips banc', category: 'Épaules', equipment: [['banc']] },
-    { name: 'Dips barres parallèles', category: 'Épaules', equipment: [['paralleles']] },
-    { name: 'Élévations frontales', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Élévations frontales à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Élévations latérales', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Élévations latérales à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Face pull à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Gainage commando', category: 'Épaules' },
-    { name: 'Handstand push-ups', category: 'Épaules' },
-    { name: 'Oiseau', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Oiseau à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Oiseau buste penché', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Pike push-ups', category: 'Épaules' },
-    { name: 'Pompes / à genou', category: 'Épaules' },
-    { name: 'Pompes archers / à genou', category: 'Épaules' },
-    { name: 'Pompes déclinées', category: 'Épaules' },
-    { name: 'Pompes inclinées', category: 'Épaules' },
-    { name: 'Pompes mains écartées', category: 'Épaules' },
-    { name: 'Pompes serrées / losange', category: 'Épaules' },
-    { name: 'Pompes spiderman', category: 'Épaules' },
-    { name: 'Pompes toucher épaules', category: 'Épaules' },
-    { name: 'Pompes rotation pointé ciel', category: 'Épaules' },
-    { name: 'Rotation externe à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Shoulder press', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Slam balls', category: 'Épaules', equipment: [['ballon']] },
-    { name: 'Snatch', category: 'Épaules', equipment: [['kettlebell'], ['barre']] },
-    { name: 'Thrusters', category: 'Épaules', equipment: [['halteres']] },
-    { name: 'Y-raise à l’élastique', category: 'Épaules', equipment: [['elastique']] },
-    { name: 'Pigeon Good morning', category: 'Fessiers' },
-    { name: 'Posture de la prière', category: 'Mobilité / récupération' },
-    { name: 'Fentes alternées arrière', category: 'Quadriceps' },
-    { name: 'Fentes alternées avant', category: 'Quadriceps' },
-    { name: 'Fentes alternées côté + saut', category: 'Quadriceps' },
-    { name: 'Fentes alternées en marchant', category: 'Quadriceps' },
-    { name: 'Fentes alternées en marchant avec poids', category: 'Quadriceps', equipment: [['halteres']] },
-    { name: 'Fentes alternées sautées', category: 'Quadriceps' },
-    { name: 'Fentes bulgares sur banc', category: 'Quadriceps', equipment: [['banc']] },
-    { name: 'Chaise', category: 'Quadriceps' },
-    { name: 'Saut devant squat', category: 'Quadriceps' },
-    { name: 'Saut sur box', category: 'Quadriceps', equipment: [['banc']] },
-    { name: 'Squats', category: 'Quadriceps' },
-    { name: 'Squats 1,2 jump', category: 'Quadriceps' },
-    { name: 'Squats avec poids / kettlebell', category: 'Quadriceps', equipment: [['halteres'], ['kettlebell']] },
-    { name: 'Squats sautés', category: 'Quadriceps' },
-    { name: 'Squats touché sol entre jambes', category: 'Quadriceps' },
-    { name: 'Squats wall ball', category: 'Quadriceps', equipment: [['ballon']] },
-    { name: 'Step-ups', category: 'Quadriceps', equipment: [['banc']] },
-    { name: 'Extension au-dessus de la tête à l’élastique', category: 'Triceps', equipment: [['elastique']] },
-    { name: 'Extension triceps unilatérale à l’élastique', category: 'Triceps', equipment: [['elastique']] },
-    { name: 'Kick-back à l’élastique', category: 'Triceps', equipment: [['elastique']] },
-    { name: 'Pompes diamant', category: 'Triceps' },
-    { name: 'Pompes prise serrée', category: 'Triceps' },
-    { name: 'Push-down à l’élastique', category: 'Triceps', equipment: [['elastique']] },
-    { name: 'Kettlebell swings', category: 'Complets / full body', equipment: [['kettlebell']] },
+    { name: 'Bicycle crunches', nameEn: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Ciseaux abdominaux', nameEn: 'Scissor kicks', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Crunches', nameEn: 'Crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Crunches rameur', nameEn: 'Rowing crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Dead bugs', nameEn: 'Dead bugs', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage côté', nameEn: 'Side plank', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage simple', nameEn: 'Plank', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage simple + déplacer poids gauche-droite', nameEn: 'Plank with side-to-side weight shifts', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage toucher épaules', nameEn: 'Plank shoulder taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Gainage toucher orteils', nameEn: 'Plank toe taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Genou gauche coude droite + inverse', nameEn: 'Opposite knee-to-elbow crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Leg raises', nameEn: 'Leg raises', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Levée de jambe', nameEn: 'Single leg raises', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Mountain climbers', nameEn: 'Mountain climbers', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Mountain climber + pompe / à genou', nameEn: 'Mountain climber + push-up / on knees', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche', nameEn: 'Plank', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche avec saut', nameEn: 'Plank jumps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche avion', nameEn: 'Airplane plank', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche / + coups de poings en avant', nameEn: 'Plank + straight punches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche touche épaule', nameEn: 'Plank shoulder taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Planche touche épaule et orteils', nameEn: 'Plank shoulder and toe taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Russian twists', nameEn: 'Russian twists', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Sit-ups', nameEn: 'Sit-ups', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Shoulder taps', nameEn: 'Shoulder taps', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Superman', nameEn: 'Superman', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Touché épaule sur tapis / army', nameEn: 'Mat shoulder taps / army crawl', category: 'Abdominaux / sangle abdominale' },
+    { name: 'V-ups', nameEn: 'V-ups', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Squats Malasana', nameEn: 'Malasana squats', category: 'Adducteurs' },
+    { name: 'Squats sumo', nameEn: 'Sumo squats', category: 'Adducteurs' },
+    { name: 'Pull-ups', nameEn: 'Pull-ups', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing', nameEn: 'Rows', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing inversé', nameEn: 'Inverted rows', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps barre supination', nameEn: 'Supinated barbell curls', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps haltère', nameEn: 'Dumbbell biceps curls', category: 'Avant-bras / Poigne' },
+    { name: 'Rowing unilatéral haltère / bûcheron', nameEn: 'Single-arm dumbbell row / woodchoppers', category: 'Avant-bras / Poigne' },
+    { name: 'Tirage corde infinie', nameEn: 'Endless rope pulls', category: 'Avant-bras / Poigne' },
+    { name: 'Tirage ski', nameEn: 'Ski erg pulls', category: 'Avant-bras / Poigne' },
+    { name: 'Curl biceps élastique', nameEn: 'Band biceps curls', category: 'Biceps' },
+    { name: 'Curl biceps marteau à l’élastique', nameEn: 'Band hammer curls', category: 'Biceps' },
+    { name: 'Curl unilatéral à l’élastique', nameEn: 'Single-arm band curls', category: 'Biceps' },
+    { name: 'Maintien isométrique à 90°', nameEn: 'Isometric hold at 90°', category: 'Biceps' },
+    { name: 'Tractions supination', nameEn: 'Chin-ups', category: 'Biceps' },
+    { name: 'Assault bike', nameEn: 'Assault bike', category: 'Cardio / conditionnement' },
+    { name: 'Battle rope', nameEn: 'Battle ropes', category: 'Cardio / conditionnement' },
+    { name: 'Burpee walk', nameEn: 'Burpee walk', category: 'Cardio / conditionnement' },
+    { name: 'Burpees', nameEn: 'Burpees', category: 'Cardio / conditionnement' },
+    { name: 'Corde à sauter', nameEn: 'Jump rope', category: 'Cardio / conditionnement' },
+    { name: 'Jumping jacks', nameEn: 'Jumping jacks', category: 'Cardio / conditionnement' },
+    { name: 'Jumping jacks + squats', nameEn: 'Jumping jacks + squats', category: 'Cardio / conditionnement' },
+    { name: 'Montées de genoux sur place', nameEn: 'High knees', category: 'Cardio / conditionnement' },
+    { name: 'Rameur', nameEn: 'Rowing machine', category: 'Cardio / conditionnement' },
+    { name: 'Sautiller sur place', nameEn: 'Hops in place', category: 'Cardio / conditionnement' },
+    { name: 'Shadow boxing', nameEn: 'Shadow boxing', category: 'Cardio / conditionnement' },
+    { name: 'Sprint sur place (tipping)', nameEn: 'Sprinting in place (tipping)', category: 'Cardio / conditionnement' },
+    { name: 'Sprint tapis de course', nameEn: 'Treadmill sprints', category: 'Cardio / conditionnement' },
+    { name: 'Vélo', nameEn: 'Cycling', category: 'Cardio / conditionnement' },
+    { name: 'Vélo elliptique', nameEn: 'Elliptical', category: 'Cardio / conditionnement' },
+    { name: 'Soulevé de terre', nameEn: 'Deadlifts', category: 'Dos / dorsaux' },
+    { name: 'Développé couché', nameEn: 'Bench press', category: 'Épaules' },
+    { name: 'Développé épaules à l’élastique', nameEn: 'Band shoulder press', category: 'Épaules' },
+    { name: 'Dips', nameEn: 'Dips', category: 'Épaules' },
+    { name: 'Dips banc', nameEn: 'Bench dips', category: 'Épaules' },
+    { name: 'Dips barres parallèles', nameEn: 'Parallel bar dips', category: 'Épaules' },
+    { name: 'Élévations frontales', nameEn: 'Front raises', category: 'Épaules' },
+    { name: 'Élévations frontales à l’élastique', nameEn: 'Band front raises', category: 'Épaules' },
+    { name: 'Élévations latérales', nameEn: 'Lateral raises', category: 'Épaules' },
+    { name: 'Élévations latérales à l’élastique', nameEn: 'Band lateral raises', category: 'Épaules' },
+    { name: 'Face pull à l’élastique', nameEn: 'Band face pulls', category: 'Épaules' },
+    { name: 'Gainage commando', nameEn: 'Commando plank', category: 'Épaules' },
+    { name: 'Handstand push-ups', nameEn: 'Handstand push-ups', category: 'Épaules' },
+    { name: 'Oiseau', nameEn: 'Reverse flys', category: 'Épaules' },
+    { name: 'Oiseau à l’élastique', nameEn: 'Band reverse flys', category: 'Épaules' },
+    { name: 'Oiseau buste penché', nameEn: 'Bent-over reverse flys', category: 'Épaules' },
+    { name: 'Pike push-ups', nameEn: 'Pike push-ups', category: 'Épaules' },
+    { name: 'Pompes / à genou', nameEn: 'Push-ups / on knees', category: 'Épaules' },
+    { name: 'Pompes archers / à genou', nameEn: 'Archer push-ups / on knees', category: 'Épaules' },
+    { name: 'Pompes déclinées', nameEn: 'Decline push-ups', category: 'Épaules' },
+    { name: 'Pompes inclinées', nameEn: 'Incline push-ups', category: 'Épaules' },
+    { name: 'Pompes mains écartées', nameEn: 'Wide push-ups', category: 'Épaules' },
+    { name: 'Pompes serrées / losange', nameEn: 'Close-grip push-ups / diamond', category: 'Épaules' },
+    { name: 'Pompes spiderman', nameEn: 'Spiderman push-ups', category: 'Épaules' },
+    { name: 'Pompes toucher épaules', nameEn: 'Push-up shoulder taps', category: 'Épaules' },
+    { name: 'Pompes rotation pointé ciel', nameEn: 'Push-up with rotation and sky reach', category: 'Épaules' },
+    { name: 'Rotation externe à l’élastique', nameEn: 'Band external rotations', category: 'Épaules' },
+    { name: 'Shoulder press', nameEn: 'Shoulder press', category: 'Épaules' },
+    { name: 'Slam balls', nameEn: 'Ball slams', category: 'Épaules' },
+    { name: 'Snatch', nameEn: 'Snatch', category: 'Épaules' },
+    { name: 'Thrusters', nameEn: 'Thrusters', category: 'Épaules' },
+    { name: 'Y-raise à l’élastique', nameEn: 'Band Y-raises', category: 'Épaules' },
+    { name: 'Pigeon Good morning', nameEn: 'Pigeon good mornings', category: 'Fessiers' },
+    { name: 'Posture de la prière', nameEn: 'Prayer pose', category: 'Mobilité / récupération' },
+    { name: 'Fentes alternées arrière', nameEn: 'Alternating reverse lunges', category: 'Quadriceps' },
+    { name: 'Fentes alternées avant', nameEn: 'Alternating forward lunges', category: 'Quadriceps' },
+    { name: 'Fentes alternées côté + saut', nameEn: 'Alternating side lunges + jump', category: 'Quadriceps' },
+    { name: 'Fentes alternées en marchant', nameEn: 'Alternating walking lunges', category: 'Quadriceps' },
+    { name: 'Fentes alternées en marchant avec poids', nameEn: 'Weighted walking lunges', category: 'Quadriceps' },
+    { name: 'Fentes alternées sautées', nameEn: 'Alternating jump lunges', category: 'Quadriceps' },
+    { name: 'Fentes bulgares sur banc', nameEn: 'Bulgarian split squats on a bench', category: 'Quadriceps' },
+    { name: 'Chaise', nameEn: 'Wall sit', category: 'Quadriceps' },
+    { name: 'Saut devant squat', nameEn: 'Squat with forward jump', category: 'Quadriceps' },
+    { name: 'Saut sur box', nameEn: 'Box jumps', category: 'Quadriceps' },
+    { name: 'Squats', nameEn: 'Squats', category: 'Quadriceps' },
+    { name: 'Squats 1,2 jump', nameEn: 'Squats 1, 2 jump', category: 'Quadriceps' },
+    { name: 'Squats avec poids / kettlebell', nameEn: 'Weighted squats / kettlebell', category: 'Quadriceps' },
+    { name: 'Squats sautés', nameEn: 'Jump squats', category: 'Quadriceps' },
+    { name: 'Squats touché sol entre jambes', nameEn: 'Squats touching the floor between the legs', category: 'Quadriceps' },
+    { name: 'Squats wall ball', nameEn: 'Wall ball squats', category: 'Quadriceps' },
+    { name: 'Step-ups', nameEn: 'Step-ups', category: 'Quadriceps' },
+    { name: 'Extension au-dessus de la tête à l’élastique', nameEn: 'Band overhead triceps extensions', category: 'Triceps' },
+    { name: 'Extension triceps unilatérale à l’élastique', nameEn: 'Single-arm band triceps extensions', category: 'Triceps' },
+    { name: 'Kick-back à l’élastique', nameEn: 'Band triceps kickbacks', category: 'Triceps' },
+    { name: 'Pompes diamant', nameEn: 'Diamond push-ups', category: 'Triceps' },
+    { name: 'Pompes prise serrée', nameEn: 'Close-grip push-ups', category: 'Triceps' },
+    { name: 'Push-down à l’élastique', nameEn: 'Band pushdowns', category: 'Triceps' },
+    { name: 'Kettlebell swings', nameEn: 'Kettlebell swings', category: 'Complets / full body' },
   ];
 
   function validateSession(payload) {
@@ -247,28 +515,19 @@ const core = (() => {
     );
   }
 
-  function sortByName(list) {
-    return [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  function styleLabel(styleId, lang) {
+    const style = SESSION_STYLES[styleId];
+    if (!style) return '';
+    if (lang === DEFAULT_LANGUAGE) return style.label;
+    return style.labelEn || style.label;
+  }
+
+  function sortByName(list, lang = DEFAULT_LANGUAGE) {
+    return [...list].sort((a, b) => exerciseLabel(a, lang).localeCompare(exerciseLabel(b, lang), lang));
   }
 
   function stripAccents(value) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-
-  function normalizeEquipment(equipment) {
-    if (!Array.isArray(equipment)) return [];
-    return equipment.filter(
-      (combo) => Array.isArray(combo) && combo.length > 0 && combo.every((id) => EQUIPMENT_IDS.has(id))
-    );
-  }
-
-  function isExerciseFeasible(exercise, available) {
-    const combos = exercise.equipment || [];
-    return combos.length === 0 || combos.some((combo) => combo.every((id) => available.includes(id)));
-  }
-
-  function filterExercisesByEquipment(exercises, available) {
-    return exercises.filter((e) => isExerciseFeasible(e, available));
   }
 
   function normalizeExercises(exercises) {
@@ -276,7 +535,6 @@ const core = (() => {
     return exercises.map((e) => ({
       ...e,
       category: known.includes(e.category) ? e.category : UNCLASSIFIED_CATEGORY,
-      equipment: normalizeEquipment(e.equipment),
     }));
   }
 
@@ -288,12 +546,7 @@ const core = (() => {
     const merged = [...exercises];
     for (const definition of defaults) {
       if (!merged.some((e) => sameName(e.name, definition.name))) {
-        merged.push({
-          id: generateId(),
-          name: definition.name,
-          category: definition.category,
-          equipment: normalizeEquipment(definition.equipment),
-        });
+        merged.push({ id: generateId(), name: definition.name, category: definition.category });
       }
     }
     return merged;
@@ -302,17 +555,16 @@ const core = (() => {
   function migrateExercises(exercises, defaults, generateId) {
     const known = [...EXERCISE_CATEGORIES, UNCLASSIFIED_CATEGORY];
     const wasLegacy = !exercises.some((e) => known.includes(e.category));
-    const enriched = exercises.map((e) => {
-      if (e.equipment !== undefined) return e;
-      const match = defaults.find((d) => sameName(d.name, e.name));
-      return match ? { ...e, equipment: normalizeEquipment(match.equipment) } : e;
-    });
-    let migrated = normalizeExercises(enriched);
+    let migrated = normalizeExercises(exercises);
     if (wasLegacy) migrated = mergeExerciseBank(migrated, defaults, generateId);
-    return migrated;
+    return migrated.map((e) => {
+      if (e.nameEn) return e;
+      const definition = defaults.find((d) => sameName(e.name, d.name));
+      return definition ? { ...e, nameEn: definition.nameEn } : e;
+    });
   }
 
-  function groupByCategory(exercises) {
+  function groupByCategory(exercises, lang = DEFAULT_LANGUAGE) {
     const groups = new Map();
     for (const ex of exercises) {
       if (!groups.has(ex.category)) groups.set(ex.category, []);
@@ -321,18 +573,20 @@ const core = (() => {
     const categories = [...groups.keys()].sort((a, b) => {
       if (a === UNCLASSIFIED_CATEGORY) return 1;
       if (b === UNCLASSIFIED_CATEGORY) return -1;
-      return a.localeCompare(b, 'fr');
+      return categoryLabel(a, lang).localeCompare(categoryLabel(b, lang), lang);
     });
     return categories.map((category) => ({
       category,
-      exercises: sortByName(groups.get(category)),
+      exercises: sortByName(groups.get(category), lang),
     }));
   }
 
-  function filterExercises(exercises, query) {
+  function filterExercises(exercises, query, lang = DEFAULT_LANGUAGE) {
     const needle = stripAccents(query.trim().toLowerCase());
     if (!needle) return [...exercises];
-    return exercises.filter((e) => stripAccents(e.name.toLowerCase()).includes(needle));
+    return exercises.filter((e) =>
+      [e.name, e.nameEn].some((name) => name && stripAccents(name.toLowerCase()).includes(needle))
+    );
   }
 
   function validateGeneratorParams(params) {
@@ -417,12 +671,11 @@ const core = (() => {
     return ordered;
   }
 
-  function generateSessionExercises(exercises, count, styleId, random = Math.random, available = []) {
+  function generateSessionExercises(exercises, count, styleId, random = Math.random) {
     const style = SESSION_STYLES[styleId];
     if (!style) return [];
-    const feasible = filterExercisesByEquipment(exercises, available);
-    const pool = feasible.filter((e) => style.categories.includes(e.category));
-    const extras = feasible.filter((e) => !style.categories.includes(e.category));
+    const pool = exercises.filter((e) => style.categories.includes(e.category));
+    const extras = exercises.filter((e) => !style.categories.includes(e.category));
     const picked = [];
     const chosen = new Set();
     const groups = shuffle(
@@ -461,27 +714,21 @@ const core = (() => {
 
   function createExerciseBank(definitions, generateId) {
     return definitions.map((entry) => {
-      const { name, category } = typeof entry === 'string' ? { name: entry } : entry;
-      return {
-        id: generateId(),
-        name,
-        category: category || UNCLASSIFIED_CATEGORY,
-        equipment: normalizeEquipment(entry.equipment),
-      };
+      const { name, nameEn, category } = typeof entry === 'string' ? { name: entry } : entry;
+      const exercise = { id: generateId(), name, category: category || UNCLASSIFIED_CATEGORY };
+      if (nameEn) exercise.nameEn = nameEn;
+      return exercise;
     });
   }
 
-  function addExercise(exercises, name, generateId, category) {
+  function addExercise(exercises, name, generateId, category, lang = DEFAULT_LANGUAGE) {
     const trimmed = name.trim();
     if (!trimmed) return { exercises, error: 'EMPTY_NAME' };
-    if (exercises.some((e) => e.name.toLowerCase() === trimmed.toLowerCase())) {
+    if (exercises.some((e) => [e.name, e.nameEn].some((n) => n && n.toLowerCase() === trimmed.toLowerCase()))) {
       return { exercises, error: 'DUPLICATE' };
     }
-    const next = [
-      ...exercises,
-      { id: generateId(), name: trimmed, category: category || UNCLASSIFIED_CATEGORY, equipment: [] },
-    ];
-    next.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    const next = [...exercises, { id: generateId(), name: trimmed, category: category || UNCLASSIFIED_CATEGORY }];
+    next.sort((a, b) => exerciseLabel(a, lang).localeCompare(exerciseLabel(b, lang), lang));
     return { exercises: next, error: null };
   }
 
@@ -489,7 +736,12 @@ const core = (() => {
     const trimmed = name.trim();
     if (!trimmed) return { exercises, error: 'EMPTY_NAME' };
     return {
-      exercises: exercises.map((e) => (e.id === id ? { ...e, name: trimmed } : e)),
+      exercises: exercises.map((e) => {
+        if (e.id !== id) return e;
+        const renamed = { ...e, name: trimmed };
+        delete renamed.nameEn;
+        return renamed;
+      }),
       error: null,
     };
   }
@@ -500,6 +752,137 @@ const core = (() => {
 
   function setExerciseCategory(exercises, id, category) {
     return exercises.map((e) => (e.id === id ? { ...e, category } : e));
+  }
+
+  const THEMES = {
+    nuit: {
+      id: 'nuit',
+      label: 'Nuit',
+      themeColor: '#0f172a',
+      variables: {
+        '--bg': '#0f172a',
+        '--surface': '#1e293b',
+        '--surface-2': '#273449',
+        '--border': '#334155',
+        '--text': '#f1f5f9',
+        '--text-dim': '#94a3b8',
+        '--accent': '#22d3ee',
+        '--accent-dark': '#0891b2',
+        '--danger': '#f87171',
+        '--radius': '12px',
+        '--font': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      },
+    },
+    clair: {
+      id: 'clair',
+      label: 'Clair',
+      themeColor: '#f8fafc',
+      variables: {
+        '--bg': '#f8fafc',
+        '--surface': '#ffffff',
+        '--surface-2': '#e2e8f0',
+        '--border': '#cbd5e1',
+        '--text': '#0f172a',
+        '--text-dim': '#475569',
+        '--accent': '#0e7490',
+        '--accent-dark': '#155e75',
+        '--danger': '#dc2626',
+        '--radius': '12px',
+        '--font': 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      },
+    },
+    papier: {
+      id: 'papier',
+      label: 'Papier',
+      themeColor: '#f5efe4',
+      variables: {
+        '--bg': '#f5efe4',
+        '--surface': '#fdfbf6',
+        '--surface-2': '#e9e0cf',
+        '--border': '#d6c9ae',
+        '--text': '#3b2f24',
+        '--text-dim': '#6b5a48',
+        '--accent': '#a04806',
+        '--accent-dark': '#92400e',
+        '--danger': '#b91c1c',
+        '--radius': '6px',
+        '--font': 'Georgia, "Times New Roman", serif',
+      },
+    },
+    contraste: {
+      id: 'contraste',
+      label: 'Contraste',
+      themeColor: '#000000',
+      variables: {
+        '--bg': '#000000',
+        '--surface': '#111111',
+        '--surface-2': '#1f1f1f',
+        '--border': '#4a4a4a',
+        '--text': '#ffffff',
+        '--text-dim': '#c7c7c7',
+        '--accent': '#39ff14',
+        '--accent-dark': '#2ecc0f',
+        '--danger': '#ff6b6b',
+        '--radius': '2px',
+        '--font': 'Verdana, Geneva, Tahoma, sans-serif',
+      },
+    },
+    aurore: {
+      id: 'aurore',
+      label: 'Aurore',
+      themeColor: '#17122b',
+      variables: {
+        '--bg': '#17122b',
+        '--surface': '#241c42',
+        '--surface-2': '#2f2655',
+        '--border': '#443a6e',
+        '--text': '#f3f0ff',
+        '--text-dim': '#b3a9d9',
+        '--accent': '#c084fc',
+        '--accent-dark': '#a855f7',
+        '--danger': '#fb7185',
+        '--radius': '16px',
+        '--font': '"Trebuchet MS", "Segoe UI", Tahoma, sans-serif',
+      },
+    },
+  };
+
+  const DEFAULT_THEME_ID = 'nuit';
+
+  const AUTO_THEME = { id: 'auto', label: 'Auto' };
+
+  const AUTO_SCHEME_THEMES = {
+    light: 'clair',
+    dark: 'nuit',
+  };
+
+  function resolveTheme(id) {
+    return THEMES[id] || THEMES[DEFAULT_THEME_ID];
+  }
+
+  function resolveAutoTheme(scheme) {
+    return resolveTheme(AUTO_SCHEME_THEMES[scheme]);
+  }
+
+  function isKnownThemeId(id) {
+    return id === AUTO_THEME.id || Boolean(THEMES[id]);
+  }
+
+  function loadThemeId(storage, key) {
+    try {
+      const raw = storage.getItem(key);
+      if (raw === null) return DEFAULT_THEME_ID;
+      const id = JSON.parse(raw);
+      return isKnownThemeId(id) ? id : DEFAULT_THEME_ID;
+    } catch {
+      return DEFAULT_THEME_ID;
+    }
+  }
+
+  function saveThemeId(storage, key, id) {
+    if (!isKnownThemeId(id)) return false;
+    storage.setItem(key, JSON.stringify(id));
+    return true;
   }
 
   const PULL_TO_REFRESH = {
@@ -517,6 +900,244 @@ const core = (() => {
     return pull >= PULL_TO_REFRESH.THRESHOLD;
   }
 
+  const TIMER_PHASES = {
+    PREPARE: 'prepare',
+    COUNTDOWN: 'countdown',
+    WORK: 'work',
+    REST: 'rest',
+    ROUND_REST: 'roundRest',
+  };
+
+  const TIMER_STATUS = {
+    IDLE: 'idle',
+    RUNNING: 'running',
+    PAUSED: 'paused',
+    FINISHED: 'finished',
+  };
+
+  const TIMER_LIMITS = {
+    duration: { min: 5, max: 600 },
+    prepare: { min: 0, max: 30 },
+    work: { min: 5, max: 300 },
+    rest: { min: 0, max: 120 },
+    roundRest: { min: 0, max: 300 },
+    rounds: { min: 1, max: 20 },
+  };
+
+  const TIMER_STEPS = {
+    duration: 5,
+    prepare: 5,
+    work: 5,
+    rest: 5,
+    roundRest: 15,
+    rounds: 1,
+  };
+
+  const TIMER_ERROR_CODES = {
+    duration: 'TIMER_DURATION',
+    prepare: 'TIMER_PREPARE',
+    work: 'TIMER_WORK',
+    rest: 'TIMER_REST',
+    roundRest: 'TIMER_ROUND_REST',
+    rounds: 'TIMER_ROUNDS',
+  };
+
+  function validateTimerConfig(config) {
+    const errors = [];
+    const check = (field, value) => {
+      const limits = TIMER_LIMITS[field];
+      if (!Number.isInteger(value) || value < limits.min || value > limits.max) {
+        errors.push(TIMER_ERROR_CODES[field]);
+      }
+    };
+    if (config.mode === 'countdown') {
+      check('duration', config.duration);
+      check('prepare', config.prepare || 0);
+    } else if (config.mode === 'interval') {
+      check('work', config.work);
+      check('rest', config.rest);
+      check('roundRest', config.roundRest || 0);
+      check('rounds', config.rounds);
+      check('prepare', config.prepare || 0);
+    }
+    return errors;
+  }
+
+  function createTimer(config) {
+    const state = {
+      mode: config.mode,
+      status: TIMER_STATUS.IDLE,
+      prepareTime: config.prepare || 0,
+      phase: null,
+      remaining: 0,
+      phaseEndAt: null,
+    };
+    if (config.mode === 'countdown') {
+      state.duration = config.duration;
+      state.remaining = config.duration * 1000;
+    } else if (config.mode === 'stopwatch') {
+      state.elapsed = 0;
+      state.startedAt = null;
+      state.laps = [];
+    } else if (config.mode === 'interval') {
+      state.workTime = config.work;
+      state.restTime = config.rest;
+      state.roundRestTime = config.roundRest || 0;
+      state.rounds = config.rounds;
+      state.round = 1;
+      state.remaining = config.work * 1000;
+    }
+    return state;
+  }
+
+  function timerMainPhase(state) {
+    return state.mode === 'countdown' ? TIMER_PHASES.COUNTDOWN : TIMER_PHASES.WORK;
+  }
+
+  function timerPhaseDuration(state, phase) {
+    if (phase === TIMER_PHASES.PREPARE) return state.prepareTime;
+    if (phase === TIMER_PHASES.COUNTDOWN) return state.duration;
+    if (phase === TIMER_PHASES.WORK) return state.workTime;
+    if (phase === TIMER_PHASES.REST) return state.restTime;
+    if (phase === TIMER_PHASES.ROUND_REST) return state.roundRestTime;
+    return 0;
+  }
+
+  function nextIntervalPhase(state, phase, round) {
+    if (phase === TIMER_PHASES.PREPARE) return { phase: TIMER_PHASES.WORK, round: 1 };
+    if (phase === TIMER_PHASES.WORK) {
+      return round < state.rounds ? { phase: TIMER_PHASES.REST, round } : null;
+    }
+    if (phase === TIMER_PHASES.REST) {
+      if (state.roundRestTime > 0) return { phase: TIMER_PHASES.ROUND_REST, round };
+      return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    }
+    if (phase === TIMER_PHASES.ROUND_REST) return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    return null;
+  }
+
+  function timerNextPhase(state) {
+    let next;
+    if (state.mode === 'countdown') {
+      next = state.phase === TIMER_PHASES.PREPARE
+        ? { phase: TIMER_PHASES.COUNTDOWN, round: 1 }
+        : null;
+    } else {
+      next = nextIntervalPhase(state, state.phase, state.round);
+    }
+    while (next && timerPhaseDuration(state, next.phase) === 0) {
+      next = nextIntervalPhase(state, next.phase, next.round);
+    }
+    return next;
+  }
+
+  function startTimer(state, now) {
+    if (state.status !== TIMER_STATUS.IDLE) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.RUNNING, startedAt: now };
+    }
+    const phase = state.prepareTime > 0 ? TIMER_PHASES.PREPARE : timerMainPhase(state);
+    const remaining = timerPhaseDuration(state, phase) * 1000;
+    return {
+      ...state,
+      status: TIMER_STATUS.RUNNING,
+      phase,
+      round: 1,
+      remaining,
+      phaseEndAt: now + remaining,
+    };
+  }
+
+  function pauseTimer(state, now) {
+    if (state.status !== TIMER_STATUS.RUNNING) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.PAUSED, elapsed: timerElapsed(state, now), startedAt: null };
+    }
+    return { ...state, status: TIMER_STATUS.PAUSED, remaining: Math.max(0, state.phaseEndAt - now), phaseEndAt: null };
+  }
+
+  function resumeTimer(state, now) {
+    if (state.status !== TIMER_STATUS.PAUSED) return state;
+    if (state.mode === 'stopwatch') {
+      return { ...state, status: TIMER_STATUS.RUNNING, startedAt: now };
+    }
+    return { ...state, status: TIMER_STATUS.RUNNING, phaseEndAt: now + state.remaining };
+  }
+
+  function resetTimer(state) {
+    const config = { mode: state.mode, prepare: state.prepareTime };
+    if (state.mode === 'countdown') config.duration = state.duration;
+    if (state.mode === 'interval') {
+      config.work = state.workTime;
+      config.rest = state.restTime;
+      config.roundRest = state.roundRestTime;
+      config.rounds = state.rounds;
+    }
+    return createTimer(config);
+  }
+
+  function timerElapsed(state, now) {
+    if (state.mode !== 'stopwatch' || state.status === TIMER_STATUS.IDLE) return 0;
+    if (state.status === TIMER_STATUS.RUNNING) return state.elapsed + (now - state.startedAt);
+    return state.elapsed;
+  }
+
+  function tickTimer(state, now) {
+    if (state.status !== TIMER_STATUS.RUNNING || state.mode === 'stopwatch') {
+      return { state, events: [] };
+    }
+    const events = [];
+    let next = state;
+    while (next.status === TIMER_STATUS.RUNNING && now >= next.phaseEndAt) {
+      events.push('phaseEnd');
+      const advanced = timerNextPhase(next);
+      if (!advanced) {
+        next = { ...next, status: TIMER_STATUS.FINISHED, phase: null, remaining: 0, phaseEndAt: null };
+        events.push('finish');
+        break;
+      }
+      next = {
+        ...next,
+        phase: advanced.phase,
+        round: advanced.round,
+        phaseEndAt: next.phaseEndAt + timerPhaseDuration(next, advanced.phase) * 1000,
+      };
+    }
+    if (next.status === TIMER_STATUS.RUNNING) {
+      next = { ...next, remaining: next.phaseEndAt - now };
+    }
+    return { state: next, events };
+  }
+
+  function addLap(state, now) {
+    if (state.mode !== 'stopwatch' || state.status !== TIMER_STATUS.RUNNING) return state;
+    return { ...state, laps: [...state.laps, timerElapsed(state, now)] };
+  }
+
+  function lapSplits(state) {
+    return (state.laps || []).map((total, index) => ({
+      number: index + 1,
+      split: total - (state.laps[index - 1] || 0),
+      total,
+    }));
+  }
+
+  function formatClock(ms) {
+    const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  function formatStopwatch(ms) {
+    const centiseconds = Math.max(0, Math.floor(ms / 10));
+    const totalSeconds = Math.floor(centiseconds / 100);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const cs = centiseconds % 100;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  }
+
   function formatRest(seconds) {
     if (seconds >= 60) {
       const minutes = Math.floor(seconds / 60);
@@ -526,9 +1147,10 @@ const core = (() => {
     return `${seconds} s`;
   }
 
-  function formatDate(iso) {
+  function formatDate(iso, lang = DEFAULT_LANGUAGE) {
     const [year, month, day] = iso.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('fr-FR', {
+    const locale = lang === 'en' ? 'en-GB' : 'fr-FR';
+    return new Date(year, month - 1, day).toLocaleDateString(locale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -558,9 +1180,18 @@ const core = (() => {
   }
 
   return {
+    SUPPORTED_LANGUAGES,
+    DEFAULT_LANGUAGE,
+    STORE_LANGUAGE,
+    TRANSLATIONS,
+    translate,
+    loadLanguage,
+    saveLanguage,
+    categoryLabel,
+    exerciseLabel,
+    styleLabel,
     EXERCISE_CATEGORIES,
     UNCLASSIFIED_CATEGORY,
-    EQUIPMENT_OPTIONS,
     DEFAULT_EXERCISES,
     SESSION_STYLES,
     GENERATOR_LIMITS,
@@ -576,7 +1207,6 @@ const core = (() => {
     mergeExerciseBank,
     groupByCategory,
     filterExercises,
-    filterExercisesByEquipment,
     validateGeneratorParams,
     generateSessionExercises,
     orderSessionExercises,
@@ -589,6 +1219,29 @@ const core = (() => {
     deleteExercise,
     formatRest,
     formatDate,
+    formatClock,
+    formatStopwatch,
+    TIMER_PHASES,
+    TIMER_STATUS,
+    TIMER_LIMITS,
+    TIMER_STEPS,
+    validateTimerConfig,
+    createTimer,
+    startTimer,
+    pauseTimer,
+    resumeTimer,
+    resetTimer,
+    timerElapsed,
+    tickTimer,
+    addLap,
+    lapSplits,
+    THEMES,
+    DEFAULT_THEME_ID,
+    AUTO_THEME,
+    resolveTheme,
+    resolveAutoTheme,
+    loadThemeId,
+    saveThemeId,
     resistedPull,
     shouldRefreshOnRelease,
     createStorage,
