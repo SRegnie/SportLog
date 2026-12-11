@@ -520,7 +520,7 @@ function shotNoiseBuffer(ctx) {
   return buffer;
 }
 
-function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency) {
+function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency, destination) {
   const noise = ctx.createBufferSource();
   noise.buffer = shotNoiseBuffer(ctx);
   noise.loop = true;
@@ -528,12 +528,11 @@ function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency) {
   filter.type = filterType;
   filter.frequency.value = frequency;
   const env = ctx.createGain();
-  env.gain.setValueAtTime(0.0001, start);
-  env.gain.exponentialRampToValueAtTime(peak, start + 0.003);
+  env.gain.setValueAtTime(peak, start);
   env.gain.exponentialRampToValueAtTime(0.0001, start + decay);
   noise.connect(filter);
   filter.connect(env);
-  env.connect(ctx.destination);
+  env.connect(destination);
   noise.start(start);
   noise.stop(start + decay + 0.05);
 }
@@ -543,22 +542,33 @@ function playStarterGun() {
   if (!ctx) return;
   const at = ctx.currentTime;
 
+  const master = ctx.createGain();
+  master.gain.value = 1;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -10;
+  limiter.knee.value = 4;
+  limiter.ratio.value = 14;
+  limiter.attack.value = 0.001;
+  limiter.release.value = 0.12;
+  master.connect(limiter);
+  limiter.connect(ctx.destination);
+
+  shotNoiseBurst(ctx, at, 0.9, 0.045, 'highpass', 3200, master);
+  shotNoiseBurst(ctx, at, 0.8, 0.09, 'bandpass', 5200, master);
+  shotNoiseBurst(ctx, at, 0.6, 0.15, 'lowpass', 2400, master);
+  shotNoiseBurst(ctx, at + 0.16, 0.18, 0.3, 'lowpass', 1200, master);
+
   const boom = ctx.createOscillator();
   boom.type = 'sine';
-  boom.frequency.setValueAtTime(180, at);
-  boom.frequency.exponentialRampToValueAtTime(50, at + 0.25);
+  boom.frequency.setValueAtTime(160, at);
+  boom.frequency.exponentialRampToValueAtTime(45, at + 0.2);
   const boomEnv = ctx.createGain();
-  boomEnv.gain.setValueAtTime(0.0001, at);
-  boomEnv.gain.exponentialRampToValueAtTime(0.7, at + 0.005);
-  boomEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+  boomEnv.gain.setValueAtTime(0.45, at);
+  boomEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
   boom.connect(boomEnv);
-  boomEnv.connect(ctx.destination);
+  boomEnv.connect(master);
   boom.start(at);
-  boom.stop(at + 0.35);
-
-  shotNoiseBurst(ctx, at, 0.5, 0.04, 'highpass', 2500);
-  shotNoiseBurst(ctx, at, 0.65, 0.25, 'lowpass', 1400);
-  shotNoiseBurst(ctx, at + 0.18, 0.2, 0.3, 'lowpass', 900);
+  boom.stop(at + 0.25);
 }
 
 function playWoodBlock() {
