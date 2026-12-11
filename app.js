@@ -541,23 +541,25 @@ function renderTimer() {
   const startBtn = document.getElementById('timer-start');
   const lapBtn = document.getElementById('timer-lap');
   const displayEl = document.getElementById('timer-display');
+  const phaseEl = document.getElementById('timer-phase');
   const status = timerState ? timerState.status : core.TIMER_STATUS.IDLE;
-  const hasRun = timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE;
+  const idle = status === core.TIMER_STATUS.IDLE;
 
-  setup.classList.toggle('hidden', !timerMode || timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE);
+  setup.classList.toggle('hidden', timerMode === 'stopwatch' || !idle);
   document.getElementById('timer-countdown-fields').classList.toggle('hidden', timerMode !== 'countdown');
   document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
-  run.classList.toggle('hidden', !hasRun);
+  run.classList.remove('hidden');
 
   if (timerMode === 'stopwatch') {
     displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
-    document.getElementById('timer-phase').textContent = '';
-  } else if (timerState) {
+    phaseEl.textContent = '';
+  } else if (idle) {
+    const config = currentTimerConfig();
+    displayEl.textContent = core.formatClock((timerMode === 'countdown' ? config.duration : config.work) * 1000);
+    phaseEl.textContent = '';
+  } else {
     displayEl.textContent = core.formatClock(timerState.remaining);
     renderTimerPhase();
-  } else {
-    displayEl.textContent = core.formatClock(0);
-    document.getElementById('timer-phase').textContent = '';
   }
 
   startBtn.textContent = status === core.TIMER_STATUS.RUNNING
