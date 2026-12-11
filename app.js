@@ -2,23 +2,22 @@ const STORE_SESSIONS = 'sportlog.sessions';
 const STORE_EXERCISES = 'sportlog.exercises';
 const STORE_THEME = 'sportlog.theme';
 
-const ERROR_MESSAGES = {
-  MISSING_DATE: 'La date est requise',
-  INVALID_NUMBER: 'Le numéro de séance doit être au moins 1',
-  INVALID_ROUNDS: 'Le nombre de tours doit être au moins 1',
-  INVALID_DURATION: 'La durée doit être au moins 1 minute',
-  INVALID_WORK: 'Le temps d’exercice doit être au moins 1 seconde',
-  INVALID_REST: 'Le temps de repos doit être 0 ou plus',
-  NO_EXERCISES: 'Sélectionnez au moins un exercice',
-  GENERATOR_EXERCISE_COUNT: 'Le nombre d’exercices doit être entre 2 et 30',
-  GENERATOR_WORK_TIME: 'La durée d’exercice doit être entre 10 et 45 secondes',
-  GENERATOR_REST: 'Le repos entre exercices doit être entre 0 et 30 secondes',
-  GENERATOR_ROUNDS: 'Le nombre de tours doit être entre 1 et 10',
-  GENERATOR_ROUND_REST: 'Le repos entre les tours doit être entre 0 et 120 secondes',
-  GENERATOR_STYLE: 'Choisissez un style de séance',
-};
-
 const storage = core.createStorage(localStorage);
+let lang = core.loadLanguage(localStorage);
+const t = (key, vars) => core.translate(lang, key, vars);
+
+function applyTranslations() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
+  });
+}
 const storedExercises = storage.load(STORE_EXERCISES, []);
 let sessions = storage.load(STORE_SESSIONS, []);
 let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, uid);
@@ -35,22 +34,26 @@ function uid() {
 
 function exerciseName(id) {
   const ex = exercises.find((e) => e.id === id);
-  return ex ? ex.name : '(supprimé)';
+  return ex ? core.exerciseLabel(ex, lang) : t('sessions.exerciseDeleted');
 }
 
 function sortedCategoryOptions() {
-  const categories = [...core.EXERCISE_CATEGORIES].sort((a, b) => a.localeCompare(b, 'fr'));
+  const categories = [...core.EXERCISE_CATEGORIES].sort((a, b) =>
+    core.categoryLabel(a, lang).localeCompare(core.categoryLabel(b, lang), lang)
+  );
   return [...categories, core.UNCLASSIFIED_CATEGORY];
 }
 
 function populateCategorySelect(select) {
+  const current = select.value;
   select.innerHTML = '';
   for (const category of sortedCategoryOptions()) {
     const option = document.createElement('option');
     option.value = category;
-    option.textContent = category;
+    option.textContent = core.categoryLabel(category, lang);
     select.appendChild(option);
   }
+  if (current) select.value = current;
 }
 
 function showToast(message) {
@@ -71,15 +74,17 @@ function switchTab(name) {
 
 function populateStyleSelect() {
   const select = document.getElementById('g-style');
+  const current = select.value;
   select.innerHTML = '';
-  const entries = Object.entries(core.SESSION_STYLES)
-    .sort(([, a], [, b]) => a.label.localeCompare(b.label, 'fr'));
-  for (const [id, style] of entries) {
+  const ids = Object.keys(core.SESSION_STYLES)
+    .sort((a, b) => core.styleLabel(a, lang).localeCompare(core.styleLabel(b, lang), lang));
+  for (const id of ids) {
     const option = document.createElement('option');
     option.value = id;
-    option.textContent = style.label;
+    option.textContent = core.styleLabel(id, lang);
     select.appendChild(option);
   }
+  if (current) select.value = current;
 }
 
 function buildStepper(id, options, initial) {
@@ -92,7 +97,7 @@ function buildStepper(id, options, initial) {
   minus.type = 'button';
   minus.className = 'stepper-btn';
   minus.textContent = '−';
-  minus.setAttribute('aria-label', 'Valeur précédente');
+  minus.setAttribute('aria-label', t('stepper.previous'));
 
   const value = document.createElement('span');
   value.className = 'stepper-value';
@@ -101,7 +106,7 @@ function buildStepper(id, options, initial) {
   plus.type = 'button';
   plus.className = 'stepper-btn';
   plus.textContent = '+';
-  plus.setAttribute('aria-label', 'Valeur suivante');
+  plus.setAttribute('aria-label', t('stepper.next'));
 
   const render = () => {
     value.textContent = options[index];
@@ -142,14 +147,14 @@ function renderGeneratedSession() {
   const { params, exercises: picked } = generatedSession;
   document.getElementById('generator-form').classList.add('hidden');
   document.getElementById('generator-result').classList.remove('hidden');
-  document.getElementById('gen-style-label').textContent = core.SESSION_STYLES[params.style].label;
+  document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
   document.getElementById('gen-recap').innerHTML = `
-    <span class="stat"><b>${picked.length}</b> exercices</span>
-    <span class="stat"><b>${params.rounds}</b> tours</span>
-    <span class="stat"><b>${core.estimateSessionDuration(params)}</b> min</span>
-    <span class="stat"><b>${params.workTime}</b> s / ex.</span>
-    <span class="stat">repos <b>${core.formatRest(params.restTime)}</b></span>
-    <span class="stat">repos tours <b>${core.formatRest(params.restBetweenRounds)}</b></span>`;
+    <span class="stat"><b>${picked.length}</b> ${t('stats.exercises')}</span>
+    <span class="stat"><b>${params.rounds}</b> ${t('stats.rounds')}</span>
+    <span class="stat"><b>${core.estimateSessionDuration(params)}</b> ${t('stats.min')}</span>
+    <span class="stat"><b>${params.workTime}</b> ${t('stats.perEx')}</span>
+    <span class="stat">${t('stats.rest')} <b>${core.formatRest(params.restTime)}</b></span>
+    <span class="stat">${t('stats.restRounds')} <b>${core.formatRest(params.restBetweenRounds)}</b></span>`;
   const list = document.getElementById('gen-exercise-list');
   list.innerHTML = '';
   picked.forEach((ex, index) => {
@@ -160,10 +165,10 @@ function renderGeneratedSession() {
     order.textContent = `${index + 1}.`;
     const name = document.createElement('span');
     name.className = 'ex-name';
-    name.textContent = ex.name;
+    name.textContent = core.exerciseLabel(ex, lang);
     const category = document.createElement('span');
     category.className = 'ex-category';
-    category.textContent = ex.category;
+    category.textContent = core.categoryLabel(ex.category, lang);
     row.append(order, name, category);
     list.appendChild(row);
   });
@@ -178,12 +183,12 @@ function resetGeneratorView() {
 function generateSession(params) {
   const errors = core.validateGeneratorParams(params);
   if (errors.length > 0) {
-    showToast(ERROR_MESSAGES[errors[0]] || 'Formulaire invalide');
+    showToast(t(`errors.${errors[0]}`) || t('toast.invalidForm'));
     return;
   }
   const picked = core.generateSessionExercises(exercises, params.exerciseCount, params.style);
   if (picked.length === 0) {
-    showToast('La banque d’exercices est vide');
+    showToast(t('toast.emptyBank'));
     return;
   }
   generatedSession = { params, exercises: picked };
@@ -204,7 +209,7 @@ function logGeneratedSession() {
   };
   const errors = core.validateSession(payload);
   if (errors.length > 0) {
-    showToast(ERROR_MESSAGES[errors[0]] || 'Séance invalide');
+    showToast(t(`errors.${errors[0]}`) || t('toast.invalidSession'));
     return;
   }
   sessions = core.addSession(sessions, payload, uid());
@@ -212,7 +217,7 @@ function logGeneratedSession() {
   renderSessions();
   resetGeneratorView();
   switchTab('sessions');
-  showToast('Séance enregistrée dans l’historique');
+  showToast(t('toast.sessionSaved'));
 }
 
 function renderSessions() {
@@ -229,20 +234,20 @@ function renderSessions() {
       .join('');
     card.innerHTML = `
       <div class="card-header">
-        <h3 class="card-title">Séance #${s.number}</h3>
-        <span class="card-date">${core.formatDate(s.date)}</span>
+        <h3 class="card-title">${t('sessions.title', { number: s.number })}</h3>
+        <span class="card-date">${core.formatDate(s.date, lang)}</span>
       </div>
       <div class="card-stats">
-        <span class="stat"><b>${s.rounds}</b> tours</span>
-        <span class="stat"><b>${s.duration}</b> min</span>
-        <span class="stat"><b>${s.workTime}</b> s / ex.</span>
-        <span class="stat">repos <b>${core.formatRest(s.restTime)}</b></span>
+        <span class="stat"><b>${s.rounds}</b> ${t('stats.rounds')}</span>
+        <span class="stat"><b>${s.duration}</b> ${t('stats.min')}</span>
+        <span class="stat"><b>${s.workTime}</b> ${t('stats.perEx')}</span>
+        <span class="stat">${t('stats.rest')} <b>${core.formatRest(s.restTime)}</b></span>
       </div>
       <div class="card-exercises">
         <ul class="card-exercise-list">${items}</ul>
       </div>
       <div class="card-actions">
-        <button class="btn small danger" data-delete="${s.id}">Supprimer</button>
+        <button class="btn small danger" data-delete="${s.id}">${t('sessions.delete')}</button>
       </div>`;
     list.appendChild(card);
   }
@@ -264,7 +269,7 @@ function buildGroup(group, query, renderItems, groupState) {
   chevron.textContent = '▸';
   const title = document.createElement('span');
   title.className = 'group-title';
-  title.textContent = group.category;
+  title.textContent = core.categoryLabel(group.category, lang);
   const count = document.createElement('span');
   count.className = 'group-count';
   count.textContent = group.exercises.length;
@@ -296,14 +301,14 @@ function buildExerciseRow(exercise) {
   const saveName = (input) => {
     const result = core.renameExercise(exercises, ex.id, input.value);
     if (result.error) {
-      showToast(result.error === 'EMPTY_NAME' ? 'Le nom de l’exercice est requis' : 'Modification impossible');
+      showToast(result.error === 'EMPTY_NAME' ? t('toast.nameRequired') : t('toast.editFailed'));
       return false;
     }
     exercises = result.exercises;
     ex = exercises.find((e) => e.id === ex.id);
     storage.save(STORE_EXERCISES, exercises);
     renderExercises();
-    showToast('Exercice renommé');
+    showToast(t('toast.exerciseRenamed'));
     return true;
   };
 
@@ -313,11 +318,11 @@ function buildExerciseRow(exercise) {
     input.type = 'text';
     input.value = ex.name;
     input.maxLength = 60;
-    input.setAttribute('aria-label', 'Nom de l’exercice');
+    input.setAttribute('aria-label', t('sheet.nameAria'));
     const save = document.createElement('button');
     save.type = 'button';
     save.className = 'btn icon confirm';
-    save.setAttribute('aria-label', 'Enregistrer le nouveau nom');
+    save.setAttribute('aria-label', t('row.saveAria'));
     save.innerHTML = ICONS.check;
     save.addEventListener('click', () => {
       if (saveName(input)) renderDisplay();
@@ -325,7 +330,7 @@ function buildExerciseRow(exercise) {
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'btn icon';
-    cancel.setAttribute('aria-label', 'Annuler la modification');
+    cancel.setAttribute('aria-label', t('row.cancelAria'));
     cancel.innerHTML = ICONS.close;
     cancel.addEventListener('click', renderDisplay);
     input.addEventListener('keydown', (ev) => {
@@ -346,13 +351,13 @@ function buildExerciseRow(exercise) {
     const name = document.createElement('button');
     name.type = 'button';
     name.className = 'exercise-name';
-    name.textContent = ex.name;
-    name.setAttribute('aria-label', 'Renommer l’exercice');
+    name.textContent = core.exerciseLabel(ex, lang);
+    name.setAttribute('aria-label', t('row.renameAria'));
     name.addEventListener('click', renderEdit);
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'btn icon danger';
-    del.setAttribute('aria-label', 'Supprimer l’exercice');
+    del.setAttribute('aria-label', t('row.deleteAria'));
     del.innerHTML = ICONS.trash;
     del.addEventListener('click', () => {
       exercises = core.deleteExercise(exercises, ex.id);
@@ -485,7 +490,7 @@ document.getElementById('exercise-overlay').addEventListener('click', (ev) => {
 
 document.getElementById('sessions-list').addEventListener('click', (ev) => {
   const deleteId = ev.target.dataset.delete;
-  if (deleteId && confirm('Supprimer cette séance ?')) {
+  if (deleteId && confirm(t('sessions.confirmDelete'))) {
     sessions = core.deleteSession(sessions, deleteId);
     storage.save(STORE_SESSIONS, sessions);
     renderSessions();
@@ -498,7 +503,7 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   const category = document.getElementById('f-ex-category').value;
   const result = core.addExercise(exercises, input.value, uid, category);
   if (result.error) {
-    showToast('Cet exercice existe déjà');
+    showToast(t('toast.duplicate'));
     return;
   }
   exercises = result.exercises;
@@ -506,7 +511,7 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
   exerciseGroupState.set(category, false);
   renderExercises();
   closeExerciseSheet();
-  showToast('Exercice ajouté');
+  showToast(t('toast.exerciseAdded'));
 });
 
 document.getElementById('ex-search').addEventListener('input', renderExercises);
@@ -584,17 +589,46 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
 
+const STEPPER_FIELDS = [
+  ['g-count', core.GENERATOR_OPTIONS.exerciseCount, 8],
+  ['g-work', core.GENERATOR_OPTIONS.workTime, 30],
+  ['g-rest', core.GENERATOR_OPTIONS.restTime, 15],
+  ['g-rounds', core.GENERATOR_OPTIONS.rounds, 4],
+  ['g-round-rest', core.GENERATOR_OPTIONS.restBetweenRounds, 60],
+];
+
+function buildSteppers() {
+  for (const [id, options, fallback] of STEPPER_FIELDS) {
+    const root = document.getElementById(id);
+    const current = root._getValue ? root._getValue() : fallback;
+    buildStepper(id, options, current);
+  }
+}
+
+function setLanguage(nextLang) {
+  lang = nextLang;
+  core.saveLanguage(localStorage, lang);
+  applyTranslations();
+  populateCategorySelect(document.getElementById('f-ex-category'));
+  populateStyleSelect();
+  buildSteppers();
+  if (generatedSession) renderGeneratedSession();
+  renderSessions();
+  renderExercises();
+  document.getElementById('lang-select').value = lang;
+}
+
+document.getElementById('lang-select').addEventListener('change', (ev) => setLanguage(ev.target.value));
+
+applyTranslations();
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
 buildThemeOptions();
 applyTheme(themeId);
 
-buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
-buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);
-buildStepper('g-rest', core.GENERATOR_OPTIONS.restTime, 15);
-buildStepper('g-rounds', core.GENERATOR_OPTIONS.rounds, 4);
-buildStepper('g-round-rest', core.GENERATOR_OPTIONS.restBetweenRounds, 60);
+buildSteppers();
 document.getElementById('g-style').value = 'full';
+document.getElementById('lang-select').value = lang;
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
   exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);
