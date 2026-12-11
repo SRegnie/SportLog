@@ -509,33 +509,74 @@ function playFinishBell() {
   playBellStrike(ctx, at + 0.45, 0.85);
 }
 
+let whistleNoise = null;
+
+function whistleNoiseBuffer(ctx) {
+  if (whistleNoise) return whistleNoise;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  whistleNoise = buffer;
+  return buffer;
+}
+
 function playWhistle() {
   const ctx = audioContext();
   if (!ctx) return;
   const at = ctx.currentTime;
-  const duration = 0.7;
-  const carrier = ctx.createOscillator();
-  carrier.type = 'sine';
-  carrier.frequency.setValueAtTime(2350, at);
-  carrier.frequency.linearRampToValueAtTime(2550, at + duration);
+  const duration = 0.85;
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, at);
+  master.gain.exponentialRampToValueAtTime(0.5, at + 0.015);
+  master.gain.setValueAtTime(0.5, at + duration - 0.07);
+  master.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  master.connect(ctx.destination);
+
   const trill = ctx.createOscillator();
   trill.type = 'sine';
-  trill.frequency.value = 30;
+  trill.frequency.value = 34;
   const trillDepth = ctx.createGain();
-  trillDepth.gain.value = 0.2;
-  const env = ctx.createGain();
-  env.gain.setValueAtTime(0.0001, at);
-  env.gain.exponentialRampToValueAtTime(0.25, at + 0.03);
-  env.gain.setValueAtTime(0.25, at + duration - 0.06);
-  env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-  trill.connect(trillDepth);
-  trillDepth.connect(env.gain);
-  carrier.connect(env);
-  env.connect(ctx.destination);
+  trillDepth.gain.value = 0.18;
+
+  const carrier = ctx.createOscillator();
+  carrier.type = 'square';
+  carrier.frequency.setValueAtTime(2300, at);
+  carrier.frequency.linearRampToValueAtTime(2500, at + duration);
+  const wobble = ctx.createGain();
+  wobble.gain.value = 140;
+  trill.connect(wobble);
+  wobble.connect(carrier.frequency);
+
+  const toneFilter = ctx.createBiquadFilter();
+  toneFilter.type = 'lowpass';
+  toneFilter.frequency.value = 6500;
+  const tone = ctx.createGain();
+  tone.gain.value = 0.22;
+  trillDepth.connect(tone.gain);
+  carrier.connect(toneFilter);
+  toneFilter.connect(tone);
+  tone.connect(master);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = whistleNoiseBuffer(ctx);
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 2500;
+  noiseFilter.Q.value = 1.2;
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.value = 0.1;
+  trillDepth.connect(noiseGain.gain);
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+
   carrier.start(at);
   carrier.stop(at + duration);
   trill.start(at);
   trill.stop(at + duration);
+  noise.start(at);
+  noise.stop(at + duration);
 }
 
 function playWoodBlock() {
