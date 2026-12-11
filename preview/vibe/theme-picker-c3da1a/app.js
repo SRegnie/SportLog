@@ -397,9 +397,17 @@ function closeExerciseSheet() {
 
 let themeId = core.loadThemeId(localStorage, STORE_THEME);
 
+const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function selectedTheme(id) {
+  return id === core.AUTO_THEME.id
+    ? core.resolveAutoTheme(colorSchemeQuery.matches ? 'dark' : 'light')
+    : core.resolveTheme(id);
+}
+
 function applyTheme(id) {
-  themeId = core.resolveTheme(id).id;
-  const theme = core.resolveTheme(themeId);
+  themeId = id;
+  const theme = selectedTheme(id);
   const root = document.documentElement;
   for (const [name, value] of Object.entries(theme.variables)) {
     root.style.setProperty(name, value);
@@ -414,7 +422,8 @@ function applyTheme(id) {
 function buildThemeOptions() {
   const list = document.getElementById('theme-list');
   list.innerHTML = '';
-  for (const theme of Object.values(core.THEMES)) {
+  const options = [core.AUTO_THEME, ...Object.values(core.THEMES)];
+  for (const theme of options) {
     const option = document.createElement('button');
     option.type = 'button';
     option.className = 'theme-option';
@@ -427,10 +436,15 @@ function buildThemeOptions() {
     const swatches = document.createElement('span');
     swatches.className = 'theme-swatch';
     swatches.setAttribute('aria-hidden', 'true');
-    for (const name of ['--bg', '--surface', '--accent']) {
-      const dot = document.createElement('span');
-      dot.style.background = theme.variables[name];
-      swatches.appendChild(dot);
+    const swatchThemes = theme.id === core.AUTO_THEME.id
+      ? [core.resolveAutoTheme('light'), core.resolveAutoTheme('dark')]
+      : [theme];
+    for (const swatchTheme of swatchThemes) {
+      for (const name of ['--bg', '--accent']) {
+        const dot = document.createElement('span');
+        dot.style.background = swatchTheme.variables[name];
+        swatches.appendChild(dot);
+      }
     }
     option.append(label, swatches);
     option.addEventListener('click', () => {
@@ -442,6 +456,10 @@ function buildThemeOptions() {
     list.appendChild(option);
   }
 }
+
+colorSchemeQuery.addEventListener('change', () => {
+  if (themeId === core.AUTO_THEME.id) applyTheme(core.AUTO_THEME.id);
+});
 
 function openThemeSheet() {
   document.getElementById('theme-overlay').classList.remove('hidden');

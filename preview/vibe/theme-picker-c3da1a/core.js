@@ -542,8 +542,23 @@ const core = (() => {
 
   const DEFAULT_THEME_ID = 'nuit';
 
+  const AUTO_THEME = { id: 'auto', label: 'Auto' };
+
+  const AUTO_SCHEME_THEMES = {
+    light: 'clair',
+    dark: 'nuit',
+  };
+
   function resolveTheme(id) {
     return THEMES[id] || THEMES[DEFAULT_THEME_ID];
+  }
+
+  function resolveAutoTheme(scheme) {
+    return resolveTheme(AUTO_SCHEME_THEMES[scheme]);
+  }
+
+  function isKnownThemeId(id) {
+    return id === AUTO_THEME.id || Boolean(THEMES[id]);
   }
 
   function loadThemeId(storage, key) {
@@ -551,14 +566,14 @@ const core = (() => {
       const raw = storage.getItem(key);
       if (raw === null) return DEFAULT_THEME_ID;
       const id = JSON.parse(raw);
-      return THEMES[id] ? id : DEFAULT_THEME_ID;
+      return isKnownThemeId(id) ? id : DEFAULT_THEME_ID;
     } catch {
       return DEFAULT_THEME_ID;
     }
   }
 
   function saveThemeId(storage, key, id) {
-    if (!THEMES[id]) return false;
+    if (!isKnownThemeId(id)) return false;
     storage.setItem(key, JSON.stringify(id));
     return true;
   }
@@ -650,7 +665,9 @@ const core = (() => {
     formatDate,
     THEMES,
     DEFAULT_THEME_ID,
+    AUTO_THEME,
     resolveTheme,
+    resolveAutoTheme,
     loadThemeId,
     saveThemeId,
     resistedPull,
