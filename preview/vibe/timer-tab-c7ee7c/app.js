@@ -458,43 +458,145 @@ function startTimerTicker() {
   stopTimerTicker();
   const period = timerState.mode === 'stopwatch' ? 50 : 200;
   timerTicker = setInterval(() => {
+    const previousPhase = timerState.phase;
+    const previousRemaining = timerState.remaining;
     const result = core.tickTimer(timerState, Date.now());
     timerState = result.state;
-    if (result.events.length > 0) fireTimerAlert(result.events);
+    playTimerEvents(result.events, previousPhase, previousRemaining);
     renderTimer();
     if (timerState.status === core.TIMER_STATUS.FINISHED) stopTimerTicker();
   }, period);
 }
 
-function beepTimerAlert() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    timerAudio = timerAudio || new Ctx();
-    if (timerAudio.state === 'suspended') timerAudio.resume();
-    const oscillator = timerAudio.createOscillator();
-    const gain = timerAudio.createGain();
-    const now = timerAudio.currentTime;
-    oscillator.type = 'sine';
-    oscillator.frequency.value = 880;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-    oscillator.connect(gain);
-    gain.connect(timerAudio.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.4);
-  } catch {
-    return;
+function audioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  timerAudio = timerAudio || new Ctx();
+  if (timerAudio.state === 'suspended') timerAudio.resume();
+  return timerAudio;
+}
+
+function playBellStrike(ctx, at, scale) {
+  const partials = [
+    [1, 1, 2.4],
+    [2.01, 0.6, 1.8],
+    [2.94, 0.42, 1.2],
+    [4.07, 0.26, 0.8],
+    [5.43, 0.16, 0.5],
+  ];
+  for (const [ratio, amp, decay] of partials) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 640 * ratio;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(0.22 * amp * scale, at + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    osc.connect(env);
+    env.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + decay + 0.05);
   }
 }
 
-function fireTimerAlert(events) {
-  beepTimerAlert();
-  if (navigator.vibrate) navigator.vibrate(events.includes('finish') ? [300, 100, 300] : 200);
+function playFinishBell() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  playBellStrike(ctx, at, 1);
+  playBellStrike(ctx, at + 0.45, 0.85);
+}
+
+function playWhistle() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  const duration = 0.7;
+  const carrier = ctx.createOscillator();
+  carrier.type = 'sine';
+  carrier.frequency.setValueAtTime(2350, at);
+  carrier.frequency.linearRampToValueAtTime(2550, at + duration);
+  const trill = ctx.createOscillator();
+  trill.type = 'sine';
+  trill.frequency.value = 30;
+  const trillDepth = ctx.createGain();
+  trillDepth.gain.value = 0.2;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(0.25, at + 0.03);
+  env.gain.setValueAtTime(0.25, at + duration - 0.06);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  trill.connect(trillDepth);
+  trillDepth.connect(env.gain);
+  carrier.connect(env);
+  env.connect(ctx.destination);
+  carrier.start(at);
+  carrier.stop(at + duration);
+  trill.start(at);
+  trill.stop(at + duration);
+}
+
+function playWoodBlock() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  for (const [frequency, amp, decay] of [[880, 0.25, 0.1], [420, 0.2, 0.07]]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(frequency, at);
+    osc.frequency.exponentialRampToValueAtTime(frequency * 0.7, at + decay);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(amp, at + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    osc.connect(env);
+    env.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + decay + 0.05);
+  }
+}
+
+function playCountdownTick() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const at = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = 1250;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.exponentialRampToValueAtTime(0.12, at + 0.005);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+  osc.connect(env);
+  env.connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + 0.12);
+}
+
+function flashTimerDisplay() {
   const display = document.getElementById('timer-display');
   display.classList.add('flash');
   setTimeout(() => display.classList.remove('flash'), 500);
+}
+
+function playTimerEvents(events, previousPhase, previousRemaining) {
+  if (events.includes('finish')) {
+    playFinishBell();
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    flashTimerDisplay();
+    return;
+  }
+  if (events.includes('phaseEnd')) {
+    if (previousPhase === core.TIMER_PHASES.PREPARE) playWhistle();
+    else playWoodBlock();
+    if (navigator.vibrate) navigator.vibrate(150);
+    flashTimerDisplay();
+    return;
+  }
+  if (timerState.status !== core.TIMER_STATUS.RUNNING) return;
+  for (const second of [3, 2, 1]) {
+    if (previousRemaining > second * 1000 && timerState.remaining <= second * 1000) playCountdownTick();
+  }
 }
 
 function renderTimerPhase() {
@@ -581,6 +683,7 @@ function handleTimerStart() {
       return;
     }
     timerState = core.startTimer(core.createTimer(config), now);
+    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playWhistle();
     startTimerTicker();
   } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
     timerState = core.pauseTimer(timerState, now);
