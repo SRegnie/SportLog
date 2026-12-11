@@ -33,7 +33,7 @@ describe('session configuration (#33)', () => {
   });
 
   it('reviews a valid generated session without writing to history', () => {
-    const source = app.slice(app.indexOf('function generateSession(params)'), app.indexOf('function logGeneratedSession()'));
+    const source = app.slice(app.indexOf('function generateSession(params)'), app.indexOf('let sessionTimer = null;', app.indexOf('function generateSession(params)')));
     const params = { exerciseCount: 2, workTime: 30, restTime: 10, rounds: 2, restBetweenRounds: 30, style: 'full', equipment: [] };
     const exercises = [{ id: 'a' }, { id: 'b' }];
     let reviewed = false;
