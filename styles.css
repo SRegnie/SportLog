@@ -646,6 +646,14 @@ h2 {
   margin-top: 1.25rem;
 }
 
+#timer-run.minimal .timer-display,
+#timer-run.minimal .timer-phase,
+#timer-run.minimal .timer-laps,
+#timer-run.minimal #timer-reset,
+#timer-run.minimal #timer-lap {
+  display: none;
+}
+
 .timer-actions .btn.icon {
   flex: 0 0 3rem;
   width: 3rem;

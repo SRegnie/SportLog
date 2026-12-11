@@ -689,11 +689,13 @@ function renderTimer() {
   const phaseEl = document.getElementById('timer-phase');
   const status = timerState ? timerState.status : core.TIMER_STATUS.IDLE;
   const idle = status === core.TIMER_STATUS.IDLE;
+  const minimal = timerMode !== 'stopwatch' && idle;
 
   setup.classList.toggle('hidden', timerMode === 'stopwatch' || !idle);
   document.getElementById('timer-countdown-fields').classList.toggle('hidden', timerMode !== 'countdown');
   document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
   run.classList.remove('hidden');
+  run.classList.toggle('minimal', minimal);
 
   if (timerMode === 'stopwatch') {
     displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
