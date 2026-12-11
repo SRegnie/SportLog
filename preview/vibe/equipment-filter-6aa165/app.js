@@ -112,12 +112,33 @@ function buildEquipmentSelector() {
         input.checked ? [...selectedEquipment, option.id] : selectedEquipment.filter((id) => id !== option.id)
       );
       storage.save(STORE_EQUIPMENT, selectedEquipment);
+      updateEquipmentSummary();
     });
     const text = document.createElement('span');
     text.textContent = option.label;
     chip.append(input, text);
     row.appendChild(chip);
   }
+}
+
+function matchesPreset(selection) {
+  return Object.values(EQUIPMENT_PRESETS).some(
+    (preset) => preset.length === selection.length && preset.every((id) => selection.includes(id))
+  );
+}
+
+function updateEquipmentSummary() {
+  const count = selectedEquipment.length;
+  document.getElementById('g-equipment-label').textContent = count
+    ? `Matériel disponible (${count})`
+    : 'Matériel disponible';
+}
+
+function setEquipmentExpanded(expanded) {
+  document.getElementById('g-equipment').classList.toggle('hidden', !expanded);
+  const toggle = document.getElementById('g-eq-toggle');
+  toggle.setAttribute('aria-expanded', String(expanded));
+  toggle.textContent = expanded ? 'Réduire' : 'Personnaliser';
 }
 
 function syncEquipmentInputs() {
@@ -130,6 +151,8 @@ function applyEquipmentPreset(preset) {
   selectedEquipment = canonicalEquipment(EQUIPMENT_PRESETS[preset] || []);
   storage.save(STORE_EQUIPMENT, selectedEquipment);
   syncEquipmentInputs();
+  updateEquipmentSummary();
+  setEquipmentExpanded(false);
 }
 
 function buildStepper(id, options, initial) {
@@ -557,12 +580,20 @@ if ('serviceWorker' in navigator) {
 
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
-buildEquipmentSelector();
 
 document.getElementById('g-eq-presets').addEventListener('click', (ev) => {
   const preset = ev.target.dataset.preset;
   if (preset) applyEquipmentPreset(preset);
 });
+
+document.getElementById('g-eq-toggle').addEventListener('click', () => {
+  const row = document.getElementById('g-equipment');
+  setEquipmentExpanded(row.classList.contains('hidden'));
+});
+
+buildEquipmentSelector();
+updateEquipmentSummary();
+setEquipmentExpanded(!matchesPreset(selectedEquipment));
 
 buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
 buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);

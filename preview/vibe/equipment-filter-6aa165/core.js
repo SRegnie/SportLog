@@ -33,7 +33,7 @@ const core = (() => {
     { id: 'velo', label: 'Vélo / elliptique' },
     { id: 'assault', label: 'Assault bike' },
     { id: 'tapis', label: 'Tapis de course' },
-  ];
+  ].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
 
   const EQUIPMENT_IDS = new Set(EQUIPMENT_OPTIONS.map((option) => option.id));
 

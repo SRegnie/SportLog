@@ -539,9 +539,9 @@ h2 {
 .chip-presets .btn.small { margin-top: 0; width: auto; }
 
 .chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.45rem;
   margin-top: 0.7rem;
 }
 
@@ -549,7 +549,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.75rem;
+  padding: 0.3rem 0.65rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
