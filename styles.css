@@ -84,9 +84,6 @@ main {
   flex: 1;
 }
 
-#tab-session.active > form,
-#tab-session.active > #generator-result { margin-block: auto; }
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
