@@ -950,7 +950,16 @@ h2 {
 }
 .recap-metrics dt { color: var(--text-dim); font-size: 0.85rem; }
 .recap-metrics dd { margin: 0.2rem 0 0; font-weight: 600; }
-.recap-sequence-title { font-size: 1rem; margin: 1rem 0 0.25rem; }
+.recap-sequence-title {
+  margin: 1.25rem 0 0.35rem;
+  padding: 0.65rem 0 0.35rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .recap-exercise-list { margin: 0; padding: 0; list-style: none; }
 .recap-exercise-list .ex-name { min-width: 0; overflow-wrap: anywhere; }
 .recap-exercise-list .ex-category { white-space: normal; text-align: right; overflow-wrap: anywhere; }
