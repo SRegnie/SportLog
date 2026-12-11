@@ -9,6 +9,8 @@ const ERROR_MESSAGES = {
   INVALID_WORK: 'Le temps d’exercice doit être au moins 1 seconde',
   INVALID_REST: 'Le temps de repos doit être 0 ou plus',
   NO_EXERCISES: 'Sélectionnez au moins un exercice',
+  INVALID_STYLE: 'Style de séance inconnu',
+  INVALID_ROUND_REST: 'Le repos entre les tours doit être 0 ou plus',
   GENERATOR_EXERCISE_COUNT: 'Le nombre d’exercices doit être entre 2 et 30',
   GENERATOR_WORK_TIME: 'La durée d’exercice doit être entre 10 et 45 secondes',
   GENERATOR_REST: 'Le repos entre exercices doit être entre 0 et 30 secondes',
@@ -199,6 +201,8 @@ function logGeneratedSession() {
     duration: core.estimateSessionDuration(params),
     workTime: params.workTime,
     restTime: params.restTime,
+    restBetweenRounds: params.restBetweenRounds,
+    style: params.style,
     exercises: picked.map((e) => e.id),
   };
   const errors = core.validateSession(payload);
@@ -226,16 +230,25 @@ function renderSessions() {
     const items = s.exercises.map(exerciseName)
       .map((name) => `<li>${name}</li>`)
       .join('');
+    const styleChip = s.style && core.SESSION_STYLES[s.style]
+      ? `<span class="card-style">${core.SESSION_STYLES[s.style].label}</span>`
+      : '';
+    const roundRest = s.restBetweenRounds !== undefined && s.restBetweenRounds !== null
+      ? `<span class="stat">repos tours <b>${core.formatRest(s.restBetweenRounds)}</b></span>`
+      : '';
     card.innerHTML = `
       <div class="card-header">
         <h3 class="card-title">Séance #${s.number}</h3>
         <span class="card-date">${core.formatDate(s.date)}</span>
       </div>
+      ${styleChip}
       <div class="card-stats">
+        <span class="stat"><b>${s.exercises.length}</b> ex.</span>
         <span class="stat"><b>${s.rounds}</b> tours</span>
         <span class="stat"><b>${s.duration}</b> min</span>
         <span class="stat"><b>${s.workTime}</b> s / ex.</span>
         <span class="stat">repos <b>${core.formatRest(s.restTime)}</b></span>
+        ${roundRest}
       </div>
       <div class="card-exercises">
         <ul class="card-exercise-list">${items}</ul>

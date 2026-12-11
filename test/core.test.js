@@ -70,6 +70,31 @@ describe('session validation', () => {
     if (!core) return notImplemented();
     assert.ok(core.validateSession({ ...validPayload, exercises: [] }).includes('NO_EXERCISES'));
   });
+
+  it('accepts a legacy session without style or rest between rounds', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.validateSession(validPayload), []);
+  });
+
+  it('accepts a session with a known style and a valid rest between rounds', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(
+      core.validateSession({ ...validPayload, style: 'upper', restBetweenRounds: 60 }),
+      []
+    );
+  });
+
+  it('rejects a session with an unknown style', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateSession({ ...validPayload, style: 'legs' }).includes('INVALID_STYLE'));
+  });
+
+  it('rejects a session with a negative rest between rounds', () => {
+    if (!core) return notImplemented();
+    assert.ok(
+      core.validateSession({ ...validPayload, restBetweenRounds: -10 }).includes('INVALID_ROUND_REST')
+    );
+  });
 });
 
 describe('session numbering', () => {

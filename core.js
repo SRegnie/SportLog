@@ -203,6 +203,11 @@ const core = (() => {
     if (!Number.isInteger(payload.workTime) || payload.workTime < 1) errors.push('INVALID_WORK');
     if (!Number.isInteger(payload.restTime) || payload.restTime < 0) errors.push('INVALID_REST');
     if (!Array.isArray(payload.exercises) || payload.exercises.length === 0) errors.push('NO_EXERCISES');
+    if (payload.style !== undefined && !SESSION_STYLES[payload.style]) errors.push('INVALID_STYLE');
+    if (
+      payload.restBetweenRounds !== undefined
+      && (!Number.isInteger(payload.restBetweenRounds) || payload.restBetweenRounds < 0)
+    ) errors.push('INVALID_ROUND_REST');
     return errors;
   }
 
