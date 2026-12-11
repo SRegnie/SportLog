@@ -537,9 +537,42 @@ function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency, destinat
   noise.stop(start + decay + 0.05);
 }
 
+let starterGunBuffer = null;
+
+function starterGunSample(ctx) {
+  if (starterGunBuffer !== null) return Promise.resolve(starterGunBuffer);
+  return fetch('audio/starter-gun.wav')
+    .then((response) => {
+      if (!response.ok) throw new Error('missing sample');
+      return response.arrayBuffer();
+    })
+    .then((data) => ctx.decodeAudioData(data))
+    .then((buffer) => {
+      starterGunBuffer = buffer;
+      return buffer;
+    })
+    .catch(() => {
+      starterGunBuffer = false;
+      return false;
+    });
+}
+
 function playStarterGun() {
   const ctx = audioContext();
   if (!ctx) return;
+  starterGunSample(ctx).then((buffer) => {
+    if (buffer) {
+      const shot = ctx.createBufferSource();
+      shot.buffer = buffer;
+      shot.connect(ctx.destination);
+      shot.start();
+      return;
+    }
+    playSynthStarterGun(ctx);
+  });
+}
+
+function playSynthStarterGun(ctx) {
   const at = ctx.currentTime;
 
   const master = ctx.createGain();
