@@ -417,6 +417,7 @@ const TIMER_STEPPER_FIELDS = [
   ['t-work', 'work', 30],
   ['t-rest', 'rest', 15],
   ['t-rounds', 'rounds', 4],
+  ['t-round-rest', 'roundRest', 60],
   ['t-interval-prepare', 'prepare', 10],
 ];
 
@@ -441,6 +442,7 @@ function currentTimerConfig() {
       mode: 'interval',
       work: document.getElementById('t-work')._getValue(),
       rest: document.getElementById('t-rest')._getValue(),
+      roundRest: document.getElementById('t-round-rest')._getValue(),
       rounds: document.getElementById('t-rounds')._getValue(),
       prepare: document.getElementById('t-interval-prepare')._getValue(),
     };

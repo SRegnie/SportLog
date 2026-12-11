@@ -107,6 +107,7 @@ const core = (() => {
       'timer.prepare': 'Départ différé (s)',
       'timer.work': 'Travail (s)',
       'timer.rest': 'Repos (s)',
+      'timer.roundRest': 'Repos entre les tours (s)',
       'timer.rounds': 'Tours',
       'timer.start': 'Démarrer',
       'timer.pause': 'Pause',
@@ -117,12 +118,14 @@ const core = (() => {
       'timer.phase.prepare': 'Préparation',
       'timer.phase.work': 'Travail',
       'timer.phase.rest': 'Repos',
+      'timer.phase.roundRest': 'Repos entre les tours',
       'timer.phaseCount': 'Tour {round}/{rounds}',
       'timer.finished': 'Terminé !',
       'errors.TIMER_DURATION': 'La durée du minuteur doit être entre 5 et 600 secondes',
       'errors.TIMER_PREPARE': 'Le départ différé doit être entre 0 et 30 secondes',
       'errors.TIMER_WORK': 'Le temps de travail doit être entre 5 et 300 secondes',
       'errors.TIMER_REST': 'Le temps de repos doit être entre 0 et 120 secondes',
+      'errors.TIMER_ROUND_REST': 'Le repos entre les tours doit être entre 0 et 300 secondes',
       'errors.TIMER_ROUNDS': 'Le nombre de tours doit être entre 1 et 20',
       'aria.timerDuration': 'Durée du minuteur en secondes',
       'aria.timerPrepare': 'Départ différé en secondes',
@@ -211,6 +214,7 @@ const core = (() => {
       'timer.prepare': 'Delayed start (s)',
       'timer.work': 'Work (s)',
       'timer.rest': 'Rest (s)',
+      'timer.roundRest': 'Rest between rounds (s)',
       'timer.rounds': 'Rounds',
       'timer.start': 'Start',
       'timer.pause': 'Pause',
@@ -221,12 +225,14 @@ const core = (() => {
       'timer.phase.prepare': 'Get ready',
       'timer.phase.work': 'Work',
       'timer.phase.rest': 'Rest',
+      'timer.phase.roundRest': 'Rest between rounds',
       'timer.phaseCount': 'Round {round}/{rounds}',
       'timer.finished': 'Finished!',
       'errors.TIMER_DURATION': 'The timer duration must be between 5 and 600 seconds',
       'errors.TIMER_PREPARE': 'The delayed start must be between 0 and 30 seconds',
       'errors.TIMER_WORK': 'The work time must be between 5 and 300 seconds',
       'errors.TIMER_REST': 'The rest time must be between 0 and 120 seconds',
+      'errors.TIMER_ROUND_REST': 'The rest between rounds must be between 0 and 300 seconds',
       'errors.TIMER_ROUNDS': 'The number of rounds must be between 1 and 20',
       'aria.timerDuration': 'Timer duration in seconds',
       'aria.timerPrepare': 'Delayed start in seconds',
@@ -764,6 +770,7 @@ const core = (() => {
     COUNTDOWN: 'countdown',
     WORK: 'work',
     REST: 'rest',
+    ROUND_REST: 'roundRest',
   };
 
   const TIMER_STATUS = {
@@ -778,6 +785,7 @@ const core = (() => {
     prepare: { min: 0, max: 30 },
     work: { min: 5, max: 300 },
     rest: { min: 0, max: 120 },
+    roundRest: { min: 0, max: 300 },
     rounds: { min: 1, max: 20 },
   };
 
@@ -786,6 +794,7 @@ const core = (() => {
     prepare: 5,
     work: 5,
     rest: 5,
+    roundRest: 15,
     rounds: 1,
   };
 
@@ -794,6 +803,7 @@ const core = (() => {
     prepare: 'TIMER_PREPARE',
     work: 'TIMER_WORK',
     rest: 'TIMER_REST',
+    roundRest: 'TIMER_ROUND_REST',
     rounds: 'TIMER_ROUNDS',
   };
 
@@ -811,6 +821,7 @@ const core = (() => {
     } else if (config.mode === 'interval') {
       check('work', config.work);
       check('rest', config.rest);
+      check('roundRest', config.roundRest || 0);
       check('rounds', config.rounds);
       check('prepare', config.prepare || 0);
     }
@@ -836,6 +847,7 @@ const core = (() => {
     } else if (config.mode === 'interval') {
       state.workTime = config.work;
       state.restTime = config.rest;
+      state.roundRestTime = config.roundRest || 0;
       state.rounds = config.rounds;
       state.round = 1;
       state.remaining = config.work * 1000;
@@ -852,6 +864,7 @@ const core = (() => {
     if (phase === TIMER_PHASES.COUNTDOWN) return state.duration;
     if (phase === TIMER_PHASES.WORK) return state.workTime;
     if (phase === TIMER_PHASES.REST) return state.restTime;
+    if (phase === TIMER_PHASES.ROUND_REST) return state.roundRestTime;
     return 0;
   }
 
@@ -860,7 +873,11 @@ const core = (() => {
     if (phase === TIMER_PHASES.WORK) {
       return round < state.rounds ? { phase: TIMER_PHASES.REST, round } : null;
     }
-    if (phase === TIMER_PHASES.REST) return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    if (phase === TIMER_PHASES.REST) {
+      if (state.roundRestTime > 0) return { phase: TIMER_PHASES.ROUND_REST, round };
+      return { phase: TIMER_PHASES.WORK, round: round + 1 };
+    }
+    if (phase === TIMER_PHASES.ROUND_REST) return { phase: TIMER_PHASES.WORK, round: round + 1 };
     return null;
   }
 
@@ -918,6 +935,7 @@ const core = (() => {
     if (state.mode === 'interval') {
       config.work = state.workTime;
       config.rest = state.restTime;
+      config.roundRest = state.roundRestTime;
       config.rounds = state.rounds;
     }
     return createTimer(config);

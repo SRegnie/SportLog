@@ -1173,6 +1173,19 @@ describe('timer validation', () => {
     assert.ok(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 0 }).includes('TIMER_ROUNDS'));
   });
 
+  it('accepts a rest between rounds of zero and up to 300 seconds', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 3, roundRest: 0 }), []);
+    assert.deepEqual(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 3, roundRest: 300 }), []);
+    assert.deepEqual(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 3 }), []);
+  });
+
+  it('rejects a rest between rounds outside 0–300 seconds', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 3, roundRest: -15 }).includes('TIMER_ROUND_REST'));
+    assert.ok(core.validateTimerConfig({ mode: 'interval', work: 30, rest: 15, rounds: 3, roundRest: 301 }).includes('TIMER_ROUND_REST'));
+  });
+
   it('accepts a stopwatch config without fields', () => {
     if (!core) return notImplemented();
     assert.deepEqual(core.validateTimerConfig({ mode: 'stopwatch' }), []);
@@ -1424,6 +1437,59 @@ describe('timer: automatic interval sequences', () => {
     assert.equal(state.phase, core.TIMER_PHASES.WORK);
     assert.equal(state.round, 1);
     assert.equal(state.remaining, 30000);
+  });
+
+  it('inserts the rest between rounds after the rest between exercises', () => {
+    if (!core) return notImplemented();
+    const config = { mode: 'interval', work: 30, rest: 15, rounds: 2, roundRest: 60, prepare: 0 };
+    let state = core.startTimer(core.createTimer(config), 0);
+    state = core.tickTimer(state, 30000).state;
+    assert.equal(state.phase, core.TIMER_PHASES.REST);
+    assert.equal(state.round, 1);
+    state = core.tickTimer(state, 45000).state;
+    assert.equal(state.phase, core.TIMER_PHASES.ROUND_REST);
+    assert.equal(state.remaining, 60000);
+    state = core.tickTimer(state, 105000).state;
+    assert.equal(state.phase, core.TIMER_PHASES.WORK);
+    assert.equal(state.round, 2);
+    assert.equal(state.status, core.TIMER_STATUS.RUNNING);
+  });
+
+  it('ends exactly after the last work phase with no trailing round rest', () => {
+    if (!core) return notImplemented();
+    const config = { mode: 'interval', work: 30, rest: 15, rounds: 2, roundRest: 60, prepare: 0 };
+    let state = core.startTimer(core.createTimer(config), 0);
+    for (let now = 1000; now < 135000; now += 1000) {
+      state = core.tickTimer(state, now).state;
+      assert.equal(state.status, core.TIMER_STATUS.RUNNING);
+    }
+    const end = core.tickTimer(state, 135000);
+    assert.equal(end.state.status, core.TIMER_STATUS.FINISHED);
+    assert.ok(end.events.includes('finish'));
+    const after = core.tickTimer(end.state, 200000);
+    assert.equal(after.state.status, core.TIMER_STATUS.FINISHED);
+    assert.deepEqual(after.events, []);
+  });
+
+  it('skips the rest between rounds when it is zero', () => {
+    if (!core) return notImplemented();
+    const config = { mode: 'interval', work: 30, rest: 15, rounds: 2, roundRest: 0, prepare: 0 };
+    let state = core.startTimer(core.createTimer(config), 0);
+    state = core.tickTimer(state, 30000).state;
+    assert.equal(state.phase, core.TIMER_PHASES.REST);
+    state = core.tickTimer(state, 45000).state;
+    assert.equal(state.phase, core.TIMER_PHASES.WORK);
+    assert.equal(state.round, 2);
+  });
+
+  it('keeps the rest between rounds on reset', () => {
+    if (!core) return notImplemented();
+    const config = { mode: 'interval', work: 30, rest: 15, rounds: 2, roundRest: 60, prepare: 0 };
+    let state = core.startTimer(core.createTimer(config), 0);
+    state = core.tickTimer(state, 50000).state;
+    state = core.resetTimer(state);
+    assert.equal(state.roundRestTime, 60);
+    assert.equal(state.status, core.TIMER_STATUS.IDLE);
   });
 
   it('returns to idle on reset', () => {
