@@ -447,6 +447,21 @@ const core = (() => {
     return exercises.map((e) => (e.id === id ? { ...e, category } : e));
   }
 
+  const PULL_TO_REFRESH = {
+    THRESHOLD: 70,
+    MAX: 120,
+    RESISTANCE: 0.4,
+  };
+
+  function resistedPull(deltaY) {
+    if (!Number.isFinite(deltaY) || deltaY <= 0) return 0;
+    return Math.min(deltaY * PULL_TO_REFRESH.RESISTANCE, PULL_TO_REFRESH.MAX);
+  }
+
+  function shouldRefreshOnRelease(pull) {
+    return pull >= PULL_TO_REFRESH.THRESHOLD;
+  }
+
   function formatRest(seconds) {
     if (seconds >= 60) {
       const minutes = Math.floor(seconds / 60);
@@ -517,6 +532,8 @@ const core = (() => {
     deleteExercise,
     formatRest,
     formatDate,
+    resistedPull,
+    shouldRefreshOnRelease,
     createStorage,
   };
 })();

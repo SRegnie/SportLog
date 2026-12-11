@@ -17,7 +17,7 @@ All data stays on your phone (browser local storage). No account, no server.
 3. On **Android/Chrome**: menu ⋮ → « Install app » (or « Add to home screen »).
 4. On **iPhone/Safari**: Share button → « Add to Home Screen ».
 
-Once installed, the app works offline.
+Once installed, the app works offline, and there is no browser reload button anymore: to refresh the display (and pick up a new published version), pull down at the top of any screen until the spinner appears, then release.
 
 ## Local development
 

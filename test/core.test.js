@@ -851,3 +851,33 @@ describe('local storage', () => {
     assert.equal(store.has('exercises'), true);
   });
 });
+
+describe('pull to refresh', () => {
+  it('applies resistance so the indicator moves slower than the finger', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resistedPull(100), 40);
+  });
+
+  it('ignores an upward, zero or missing pull', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resistedPull(-30), 0);
+    assert.equal(core.resistedPull(0), 0);
+    assert.equal(core.resistedPull(NaN), 0);
+  });
+
+  it('caps the indicator travel so it stays on screen', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resistedPull(1000), 120);
+  });
+
+  it('refreshes when the pull is released past the threshold', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.shouldRefreshOnRelease(70), true);
+    assert.equal(core.shouldRefreshOnRelease(69), false);
+  });
+
+  it('does not refresh below the threshold', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.shouldRefreshOnRelease(20), false);
+  });
+});
