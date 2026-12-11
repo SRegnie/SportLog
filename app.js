@@ -292,29 +292,127 @@ function generateSession(params) {
   renderGeneratedSession();
 }
 
-function logGeneratedSession() {
-  if (!generatedSession) return;
-  const { params, exercises: picked } = generatedSession;
-  const payload = {
-    date: new Date().toISOString().slice(0, 10),
-    number: core.nextSessionNumber(sessions),
-    rounds: params.rounds,
-    duration: Math.max(1, Math.ceil(core.summarizeGeneratedSession(params, picked).totalSeconds / 60)),
-    workTime: params.workTime,
-    restTime: params.restTime,
-    exercises: picked.map((e) => e.id),
-  };
-  const errors = core.validateSession(payload);
-  if (errors.length > 0) {
-    showToast(t(`errors.${errors[0]}`) || t('toast.invalidSession'));
+let sessionTimer = null;
+let sessionRunId = null;
+let sessionTicker = null;
+let sessionSaved = false;
+
+function stopSessionTicker() {
+  clearInterval(sessionTicker);
+  sessionTicker = null;
+}
+
+function renderSessionRunner() {
+  const state = sessionTimer;
+  if (!state) return;
+  const finished = state.status === core.TIMER_STATUS.FINISHED;
+  const paused = state.status === core.TIMER_STATUS.PAUSED;
+  const exercise = state.exercises[state.exerciseIndex];
+  const nextIndex = state.exerciseIndex + 1;
+  const next = nextIndex < state.exercises.length
+    ? state.exercises[nextIndex]
+    : state.round < state.rounds ? state.exercises[0] : null;
+  document.getElementById('session-runner-phase').textContent = finished
+    ? t('runner.done') : t(`timer.phase.${state.phase}`);
+  document.getElementById('session-runner-round').textContent = t('timer.phaseCount', { round: state.round, rounds: state.rounds });
+  document.getElementById('session-runner-exercise').textContent = finished ? '' : core.exerciseLabel(exercise, lang);
+  document.getElementById('session-runner-position').textContent = finished ? '' : t('runner.exercise', { number: state.exerciseIndex + 1, count: state.exercises.length });
+  document.getElementById('session-runner-clock').textContent = core.formatClock(state.remaining);
+  document.getElementById('session-runner-next').textContent = !finished && next ? `${t('runner.next')}: ${core.exerciseLabel(next, lang)}` : '';
+  const control = document.getElementById('session-runner-control');
+  control.textContent = finished ? t(sessionSaved ? 'runner.history' : 'runner.retry') : t(paused ? 'timer.resume' : 'timer.pause');
+  document.getElementById('session-runner-abandon').classList.toggle('hidden', finished);
+  document.getElementById('session-runner-save-error').classList.toggle('hidden', !finished || sessionSaved);
+  document.getElementById('session-runner').dataset.phase = finished ? 'finished' : state.phase;
+}
+
+function saveCompletedSession() {
+  const updated = core.recordCompletedSession(sessions, sessionTimer, sessionRunId, new Date().toISOString().slice(0, 10));
+  if (updated === sessions) return sessions.some(session => session.id === sessionRunId);
+  try {
+    storage.save(STORE_SESSIONS, updated);
+  } catch {
+    return false;
+  }
+  sessions = updated;
+  renderSessions();
+  return true;
+}
+
+function tickSessionRunner(now = Date.now()) {
+  const previous = sessionTimer;
+  const result = core.tickTimer(previous, now);
+  sessionTimer = result.state;
+  if (result.events.includes('finish')) {
+    stopSessionTicker();
+    sessionSaved = saveCompletedSession();
+  }
+  playTimerEvents(result.events, previous.phase, previous.remaining, sessionTimer, 'session-runner-clock');
+  renderSessionRunner();
+}
+
+function startSessionTicker() {
+  stopSessionTicker();
+  sessionTicker = setInterval(tickSessionRunner, 200);
+}
+
+function startGeneratedSession() {
+  if (!generatedSession || sessionTimer) return;
+  if (timerState && timerState.status === core.TIMER_STATUS.RUNNING) {
+    timerState = core.pauseTimer(timerState, Date.now());
+    stopTimerTicker();
+    renderTimer();
+  }
+  const { params, exercises } = generatedSession;
+  sessionRunId = uid();
+  sessionSaved = false;
+  sessionTimer = core.startTimer(core.createSessionTimer(params, exercises), Date.now());
+  document.getElementById('generator-result').classList.add('hidden');
+  document.getElementById('session-runner').classList.remove('hidden');
+  renderSessionRunner();
+  startSessionTicker();
+  playWhistle();
+}
+
+function closeSessionRunner() {
+  stopSessionTicker();
+  sessionTimer = null;
+  sessionRunId = null;
+  sessionSaved = false;
+  document.getElementById('session-runner').classList.add('hidden');
+  resetGeneratorView();
+}
+
+function controlSessionRunner() {
+  if (!sessionTimer) return;
+  const now = Date.now();
+  if (sessionTimer.status === core.TIMER_STATUS.FINISHED) {
+    if (sessionSaved) {
+      closeSessionRunner();
+      switchTab('sessions');
+    } else {
+      sessionSaved = saveCompletedSession();
+      renderSessionRunner();
+    }
     return;
   }
-  sessions = core.addSession(sessions, payload, uid());
-  storage.save(STORE_SESSIONS, sessions);
-  renderSessions();
-  resetGeneratorView();
-  switchTab('sessions');
-  showToast(t('toast.sessionSaved'));
+  if (sessionTimer.status === core.TIMER_STATUS.RUNNING) {
+    tickSessionRunner(now);
+    if (sessionTimer.status === core.TIMER_STATUS.RUNNING) {
+      sessionTimer = core.pauseTimer(sessionTimer, now);
+      stopSessionTicker();
+    }
+  } else if (sessionTimer.status === core.TIMER_STATUS.PAUSED) {
+    sessionTimer = core.resumeTimer(sessionTimer, now);
+    startSessionTicker();
+  }
+  renderSessionRunner();
+}
+
+function abandonGeneratedSession() {
+  if (!sessionTimer || !window.confirm(t('runner.confirm'))) return;
+  sessionTimer = core.abandonSessionTimer(sessionTimer);
+  closeSessionRunner();
 }
 
 function renderSessions() {
@@ -714,29 +812,29 @@ function playCountdownTick() {
   osc.stop(at + 0.12);
 }
 
-function flashTimerDisplay() {
-  const display = document.getElementById('timer-display');
+function flashTimerDisplay(displayId = 'timer-display') {
+  const display = document.getElementById(displayId);
   display.classList.add('flash');
   setTimeout(() => display.classList.remove('flash'), 500);
 }
 
-function playTimerEvents(events, previousPhase, previousRemaining) {
+function playTimerEvents(events, previousPhase, previousRemaining, state = timerState, displayId = 'timer-display') {
   if (events.includes('finish')) {
     playFinishBell();
     if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-    flashTimerDisplay();
+    flashTimerDisplay(displayId);
     return;
   }
   if (events.includes('phaseEnd')) {
     if (previousPhase === core.TIMER_PHASES.PREPARE) playWhistle();
     else playWoodBlock();
     if (navigator.vibrate) navigator.vibrate(150);
-    flashTimerDisplay();
+    flashTimerDisplay(displayId);
     return;
   }
-  if (timerState.status !== core.TIMER_STATUS.RUNNING) return;
+  if (state.status !== core.TIMER_STATUS.RUNNING) return;
   for (const second of [3, 2, 1]) {
-    if (previousRemaining > second * 1000 && timerState.remaining <= second * 1000) playCountdownTick();
+    if (previousRemaining > second * 1000 && state.remaining <= second * 1000) playCountdownTick();
   }
 }
 
@@ -824,6 +922,10 @@ function renderTimer() {
 }
 
 function handleTimerStart() {
+  if (sessionTimer && sessionTimer.status !== core.TIMER_STATUS.FINISHED) {
+    switchTab('session');
+    return;
+  }
   const now = Date.now();
   if (!timerState || timerState.status === core.TIMER_STATUS.IDLE || timerState.status === core.TIMER_STATUS.FINISHED) {
     const config = currentTimerConfig();
@@ -995,7 +1097,9 @@ document.getElementById('gen-retry').addEventListener('click', () => {
   if (generatedSession) generateSession(generatedSession.params);
 });
 
-document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
+document.getElementById('gen-go').addEventListener('click', startGeneratedSession);
+document.getElementById('session-runner-control').addEventListener('click', controlSessionRunner);
+document.getElementById('session-runner-abandon').addEventListener('click', abandonGeneratedSession);
 
 document.getElementById('timer-start').addEventListener('click', handleTimerStart);
 document.getElementById('timer-reset').addEventListener('click', handleTimerReset);
@@ -1099,7 +1203,8 @@ function setLanguage(nextLang) {
   populateStyleSelect();
   buildEquipmentSelect();
   buildSteppers();
-  if (generatedSession) renderGeneratedSession();
+  if (sessionTimer) renderSessionRunner();
+  else if (generatedSession) renderGeneratedSession();
   renderSessions();
   renderExercises();
   renderTimer();
