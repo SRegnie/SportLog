@@ -40,7 +40,7 @@ body {
   gap: 0.4rem;
 }
 
-.lang-flag,
+.lang-button,
 .theme-button {
   display: inline-flex;
   align-items: center;
@@ -57,17 +57,58 @@ body {
   line-height: 1;
 }
 
-.lang-flag.active {
-  border-color: var(--accent);
-  color: var(--accent);
+.lang-button .flag-fr,
+.lang-button .flag-en { display: none; }
+
+.lang-button[data-lang="fr"] .flag-fr { display: block; }
+.lang-button[data-lang="en"] .flag-en { display: block; }
+
+.lang-button:active,
+.theme-button:active { color: var(--accent); }
+
+.lang-picker { position: relative; }
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+  z-index: 30;
 }
 
-.lang-flag:active,
-.theme-button:active { color: var(--accent); }
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lang-option[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lang-option:active { background: var(--surface-2); }
 
 .app-header h1 {
   font-size: 1.5rem;
   letter-spacing: 0.05em;
+  padding: 0 4.75rem;
 }
 
 .subtitle {
@@ -75,6 +116,7 @@ body {
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.15em;
+  padding: 0 4.75rem;
 }
 
 .tabs {
