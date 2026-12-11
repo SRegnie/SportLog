@@ -1,0 +1,777 @@
+const STORE_SESSIONS = 'sportlog.sessions';
+const STORE_EXERCISES = 'sportlog.exercises';
+
+const storage = core.createStorage(localStorage);
+let lang = core.loadLanguage(localStorage);
+const t = (key, vars) => core.translate(lang, key, vars);
+
+function applyTranslations() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
+  });
+}
+const storedExercises = storage.load(STORE_EXERCISES, []);
+let sessions = storage.load(STORE_SESSIONS, []);
+let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, uid);
+if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
+  storage.save(STORE_EXERCISES, exercises);
+}
+let exerciseGroupState = new Map();
+let currentTab = 'session';
+let generatedSession = null;
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function exerciseName(id) {
+  const ex = exercises.find((e) => e.id === id);
+  return ex ? core.exerciseLabel(ex, lang) : t('sessions.exerciseDeleted');
+}
+
+function sortedCategoryOptions() {
+  const categories = [...core.EXERCISE_CATEGORIES].sort((a, b) =>
+    core.categoryLabel(a, lang).localeCompare(core.categoryLabel(b, lang), lang)
+  );
+  return [...categories, core.UNCLASSIFIED_CATEGORY];
+}
+
+function populateCategorySelect(select) {
+  const current = select.value;
+  select.innerHTML = '';
+  for (const category of sortedCategoryOptions()) {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = core.categoryLabel(category, lang);
+    select.appendChild(option);
+  }
+  if (current) select.value = current;
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.remove('hidden');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2200);
+}
+
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
+  const fab = document.getElementById('fab');
+  fab.classList.toggle('hidden', name !== 'exercises');
+}
+
+function populateStyleSelect() {
+  const select = document.getElementById('g-style');
+  const current = select.value;
+  select.innerHTML = '';
+  const ids = Object.keys(core.SESSION_STYLES)
+    .sort((a, b) => core.styleLabel(a, lang).localeCompare(core.styleLabel(b, lang), lang));
+  for (const id of ids) {
+    const option = document.createElement('option');
+    option.value = id;
+    option.textContent = core.styleLabel(id, lang);
+    select.appendChild(option);
+  }
+  if (current) select.value = current;
+}
+
+function buildStepper(id, options, initial) {
+  const root = document.getElementById(id);
+  root.innerHTML = '';
+  let index = options.indexOf(initial);
+  if (index < 0) index = 0;
+
+  const minus = document.createElement('button');
+  minus.type = 'button';
+  minus.className = 'stepper-btn';
+  minus.textContent = '−';
+  minus.setAttribute('aria-label', t('stepper.previous'));
+
+  const value = document.createElement('span');
+  value.className = 'stepper-value';
+
+  const plus = document.createElement('button');
+  plus.type = 'button';
+  plus.className = 'stepper-btn';
+  plus.textContent = '+';
+  plus.setAttribute('aria-label', t('stepper.next'));
+
+  const render = () => {
+    value.textContent = options[index];
+    minus.disabled = index === 0;
+    plus.disabled = index === options.length - 1;
+  };
+
+  minus.addEventListener('click', () => {
+    if (index > 0) {
+      index--;
+      render();
+    }
+  });
+  plus.addEventListener('click', () => {
+    if (index < options.length - 1) {
+      index++;
+      render();
+    }
+  });
+
+  root.append(minus, value, plus);
+  render();
+  root._getValue = () => options[index];
+}
+
+function readGeneratorParams() {
+  return {
+    exerciseCount: document.getElementById('g-count')._getValue(),
+    workTime: document.getElementById('g-work')._getValue(),
+    restTime: document.getElementById('g-rest')._getValue(),
+    rounds: document.getElementById('g-rounds')._getValue(),
+    restBetweenRounds: document.getElementById('g-round-rest')._getValue(),
+    style: document.getElementById('g-style').value,
+  };
+}
+
+function renderGeneratedSession() {
+  const { params, exercises: picked } = generatedSession;
+  document.getElementById('generator-form').classList.add('hidden');
+  document.getElementById('generator-result').classList.remove('hidden');
+  document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
+  document.getElementById('gen-recap').innerHTML = `
+    <span class="stat"><b>${picked.length}</b> ${t('stats.exercises')}</span>
+    <span class="stat"><b>${params.rounds}</b> ${t('stats.rounds')}</span>
+    <span class="stat"><b>${core.estimateSessionDuration(params)}</b> ${t('stats.min')}</span>
+    <span class="stat"><b>${params.workTime}</b> ${t('stats.perEx')}</span>
+    <span class="stat">${t('stats.rest')} <b>${core.formatRest(params.restTime)}</b></span>
+    <span class="stat">${t('stats.restRounds')} <b>${core.formatRest(params.restBetweenRounds)}</b></span>`;
+  const list = document.getElementById('gen-exercise-list');
+  list.innerHTML = '';
+  picked.forEach((ex, index) => {
+    const row = document.createElement('div');
+    row.className = 'generated-exercise';
+    const order = document.createElement('span');
+    order.className = 'ex-order';
+    order.textContent = `${index + 1}.`;
+    const name = document.createElement('span');
+    name.className = 'ex-name';
+    name.textContent = core.exerciseLabel(ex, lang);
+    const category = document.createElement('span');
+    category.className = 'ex-category';
+    category.textContent = core.categoryLabel(ex.category, lang);
+    row.append(order, name, category);
+    list.appendChild(row);
+  });
+}
+
+function resetGeneratorView() {
+  generatedSession = null;
+  document.getElementById('generator-form').classList.remove('hidden');
+  document.getElementById('generator-result').classList.add('hidden');
+}
+
+function generateSession(params) {
+  const errors = core.validateGeneratorParams(params);
+  if (errors.length > 0) {
+    showToast(t(`errors.${errors[0]}`) || t('toast.invalidForm'));
+    return;
+  }
+  const picked = core.generateSessionExercises(exercises, params.exerciseCount, params.style);
+  if (picked.length === 0) {
+    showToast(t('toast.emptyBank'));
+    return;
+  }
+  generatedSession = { params, exercises: picked };
+  renderGeneratedSession();
+}
+
+function logGeneratedSession() {
+  if (!generatedSession) return;
+  const { params, exercises: picked } = generatedSession;
+  const payload = {
+    date: new Date().toISOString().slice(0, 10),
+    number: core.nextSessionNumber(sessions),
+    rounds: params.rounds,
+    duration: core.estimateSessionDuration(params),
+    workTime: params.workTime,
+    restTime: params.restTime,
+    exercises: picked.map((e) => e.id),
+  };
+  const errors = core.validateSession(payload);
+  if (errors.length > 0) {
+    showToast(t(`errors.${errors[0]}`) || t('toast.invalidSession'));
+    return;
+  }
+  sessions = core.addSession(sessions, payload, uid());
+  storage.save(STORE_SESSIONS, sessions);
+  renderSessions();
+  resetGeneratorView();
+  switchTab('sessions');
+  showToast(t('toast.sessionSaved'));
+}
+
+function renderSessions() {
+  const list = document.getElementById('sessions-list');
+  const empty = document.getElementById('sessions-empty');
+  const sorted = core.sortSessions(sessions);
+  empty.classList.toggle('hidden', sorted.length > 0);
+  list.innerHTML = '';
+  for (const s of sorted) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const items = s.exercises.map(exerciseName)
+      .map((name) => `<li>${name}</li>`)
+      .join('');
+    card.innerHTML = `
+      <div class="card-header">
+        <h3 class="card-title">${t('sessions.title', { number: s.number })}</h3>
+        <span class="card-date">${core.formatDate(s.date, lang)}</span>
+      </div>
+      <div class="card-stats">
+        <span class="stat"><b>${s.rounds}</b> ${t('stats.rounds')}</span>
+        <span class="stat"><b>${s.duration}</b> ${t('stats.min')}</span>
+        <span class="stat"><b>${s.workTime}</b> ${t('stats.perEx')}</span>
+        <span class="stat">${t('stats.rest')} <b>${core.formatRest(s.restTime)}</b></span>
+      </div>
+      <div class="card-exercises">
+        <ul class="card-exercise-list">${items}</ul>
+      </div>
+      <div class="card-actions">
+        <button class="btn small danger" data-delete="${s.id}">${t('sessions.delete')}</button>
+      </div>`;
+    list.appendChild(card);
+  }
+}
+
+function buildGroup(group, query, renderItems, groupState) {
+  const section = document.createElement('div');
+  section.className = 'group';
+  const collapsed = !query
+    && (groupState.overrides.has(group.category)
+      ? groupState.overrides.get(group.category)
+      : groupState.defaultCollapsed && !(groupState.expandIf && groupState.expandIf(group)));
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = 'group-header';
+  header.setAttribute('aria-expanded', String(!collapsed));
+  const chevron = document.createElement('span');
+  chevron.className = 'chevron';
+  chevron.textContent = '▸';
+  const title = document.createElement('span');
+  title.className = 'group-title';
+  title.textContent = core.categoryLabel(group.category, lang);
+  const count = document.createElement('span');
+  count.className = 'group-count';
+  count.textContent = group.exercises.length;
+  header.append(chevron, title, count);
+  const body = document.createElement('div');
+  body.className = 'group-body';
+  body.classList.toggle('hidden', collapsed);
+  header.addEventListener('click', () => {
+    const isCollapsed = body.classList.toggle('hidden');
+    header.setAttribute('aria-expanded', String(!isCollapsed));
+    groupState.overrides.set(group.category, isCollapsed);
+  });
+  renderItems(body, group.exercises);
+  section.append(header, body);
+  return section;
+}
+
+const ICONS = {
+  trash: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>',
+};
+
+function buildExerciseRow(exercise) {
+  const row = document.createElement('div');
+  row.className = 'list-item';
+  let ex = exercise;
+
+  const saveName = (input) => {
+    const result = core.renameExercise(exercises, ex.id, input.value);
+    if (result.error) {
+      showToast(result.error === 'EMPTY_NAME' ? t('toast.nameRequired') : t('toast.editFailed'));
+      return false;
+    }
+    exercises = result.exercises;
+    ex = exercises.find((e) => e.id === ex.id);
+    storage.save(STORE_EXERCISES, exercises);
+    renderExercises();
+    showToast(t('toast.exerciseRenamed'));
+    return true;
+  };
+
+  const renderEdit = () => {
+    row.innerHTML = '';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = ex.name;
+    input.maxLength = 60;
+    input.setAttribute('aria-label', t('sheet.nameAria'));
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn icon confirm';
+    save.setAttribute('aria-label', t('row.saveAria'));
+    save.innerHTML = ICONS.check;
+    save.addEventListener('click', () => {
+      if (saveName(input)) renderDisplay();
+    });
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn icon';
+    cancel.setAttribute('aria-label', t('row.cancelAria'));
+    cancel.innerHTML = ICONS.close;
+    cancel.addEventListener('click', renderDisplay);
+    input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (saveName(input)) renderDisplay();
+      } else if (ev.key === 'Escape') {
+        renderDisplay();
+      }
+    });
+    row.append(input, save, cancel);
+    input.focus();
+    input.select();
+  };
+
+  const renderDisplay = () => {
+    row.innerHTML = '';
+    const name = document.createElement('button');
+    name.type = 'button';
+    name.className = 'exercise-name';
+    name.textContent = core.exerciseLabel(ex, lang);
+    name.setAttribute('aria-label', t('row.renameAria'));
+    name.addEventListener('click', renderEdit);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn icon danger';
+    del.setAttribute('aria-label', t('row.deleteAria'));
+    del.innerHTML = ICONS.trash;
+    del.addEventListener('click', () => {
+      exercises = core.deleteExercise(exercises, ex.id);
+      storage.save(STORE_EXERCISES, exercises);
+      renderExercises();
+    });
+    row.append(name, del);
+  };
+
+  renderDisplay();
+  return row;
+}
+
+function renderExercises() {
+  const list = document.getElementById('exercise-list');
+  const empty = document.getElementById('exercises-empty');
+  const noresult = document.getElementById('exercises-noresult');
+  const query = document.getElementById('ex-search').value;
+  const visible = core.filterExercises(exercises, query);
+  empty.classList.toggle('hidden', exercises.length > 0);
+  noresult.classList.toggle('hidden', exercises.length === 0 || visible.length > 0);
+  list.innerHTML = '';
+  for (const group of core.groupByCategory(visible)) {
+    list.appendChild(buildGroup(group, query, (body, exercisesInCategory) => {
+      for (const ex of exercisesInCategory) body.appendChild(buildExerciseRow(ex));
+    }, { overrides: exerciseGroupState, defaultCollapsed: true }));
+  }
+}
+
+function openExerciseSheet() {
+  document.getElementById('f-ex-name').value = '';
+  document.getElementById('f-ex-category').value = core.UNCLASSIFIED_CATEGORY;
+  document.getElementById('exercise-overlay').classList.remove('hidden');
+  document.getElementById('fab').classList.add('hidden');
+  document.getElementById('f-ex-name').focus();
+}
+
+function closeExerciseSheet() {
+  document.getElementById('exercise-overlay').classList.add('hidden');
+  document.getElementById('fab').classList.remove('hidden');
+}
+
+let timerMode = 'countdown';
+let timerState = null;
+let timerTicker = null;
+let timerAudio = null;
+
+function timerOptions(field) {
+  const { min, max } = core.TIMER_LIMITS[field];
+  const options = [];
+  for (let value = min; value <= max; value += core.TIMER_STEPS[field]) options.push(value);
+  return options;
+}
+
+const TIMER_STEPPER_FIELDS = [
+  ['t-duration', 'duration', 60],
+  ['t-prepare', 'prepare', 10],
+  ['t-work', 'work', 30],
+  ['t-rest', 'rest', 15],
+  ['t-rounds', 'rounds', 4],
+  ['t-interval-prepare', 'prepare', 10],
+];
+
+function buildTimerSteppers() {
+  for (const [id, field, fallback] of TIMER_STEPPER_FIELDS) {
+    const root = document.getElementById(id);
+    const current = root._getValue ? root._getValue() : fallback;
+    buildStepper(id, timerOptions(field), current);
+  }
+}
+
+function currentTimerConfig() {
+  if (timerMode === 'countdown') {
+    return {
+      mode: 'countdown',
+      duration: document.getElementById('t-duration')._getValue(),
+      prepare: document.getElementById('t-prepare')._getValue(),
+    };
+  }
+  if (timerMode === 'interval') {
+    return {
+      mode: 'interval',
+      work: document.getElementById('t-work')._getValue(),
+      rest: document.getElementById('t-rest')._getValue(),
+      rounds: document.getElementById('t-rounds')._getValue(),
+      prepare: document.getElementById('t-interval-prepare')._getValue(),
+    };
+  }
+  return { mode: 'stopwatch' };
+}
+
+function stopTimerTicker() {
+  if (timerTicker === null) return;
+  clearInterval(timerTicker);
+  timerTicker = null;
+}
+
+function startTimerTicker() {
+  stopTimerTicker();
+  const period = timerState.mode === 'stopwatch' ? 50 : 200;
+  timerTicker = setInterval(() => {
+    const result = core.tickTimer(timerState, Date.now());
+    timerState = result.state;
+    if (result.events.length > 0) fireTimerAlert(result.events);
+    renderTimer();
+    if (timerState.status === core.TIMER_STATUS.FINISHED) stopTimerTicker();
+  }, period);
+}
+
+function beepTimerAlert() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    timerAudio = timerAudio || new Ctx();
+    if (timerAudio.state === 'suspended') timerAudio.resume();
+    const oscillator = timerAudio.createOscillator();
+    const gain = timerAudio.createGain();
+    const now = timerAudio.currentTime;
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    oscillator.connect(gain);
+    gain.connect(timerAudio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.4);
+  } catch {
+    return;
+  }
+}
+
+function fireTimerAlert(events) {
+  beepTimerAlert();
+  if (navigator.vibrate) navigator.vibrate(events.includes('finish') ? [300, 100, 300] : 200);
+  const display = document.getElementById('timer-display');
+  display.classList.add('flash');
+  setTimeout(() => display.classList.remove('flash'), 500);
+}
+
+function renderTimerPhase() {
+  const phaseEl = document.getElementById('timer-phase');
+  if (timerState.status === core.TIMER_STATUS.FINISHED) {
+    phaseEl.textContent = t('timer.finished');
+    return;
+  }
+  if (!timerState.phase || timerState.phase === core.TIMER_PHASES.COUNTDOWN) {
+    phaseEl.textContent = '';
+    return;
+  }
+  let label = t(`timer.phase.${timerState.phase}`);
+  if (timerState.mode === 'interval') {
+    label += ` · ${t('timer.phaseCount', { round: timerState.round, rounds: timerState.rounds })}`;
+  }
+  phaseEl.textContent = label;
+}
+
+function renderTimerLaps() {
+  const lapsEl = document.getElementById('timer-laps');
+  const laps = timerState && timerState.laps ? core.lapSplits(timerState) : [];
+  lapsEl.classList.toggle('hidden', laps.length === 0);
+  lapsEl.innerHTML = '';
+  for (const lap of [...laps].reverse()) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'lap-label';
+    label.textContent = t('timer.lapLabel', { number: lap.number });
+    const split = document.createElement('span');
+    split.className = 'lap-split';
+    split.textContent = core.formatStopwatch(lap.split);
+    const total = document.createElement('span');
+    total.className = 'lap-total';
+    total.textContent = core.formatStopwatch(lap.total);
+    li.append(label, split, total);
+    lapsEl.appendChild(li);
+  }
+}
+
+function renderTimer() {
+  const setup = document.getElementById('timer-setup');
+  const run = document.getElementById('timer-run');
+  const startBtn = document.getElementById('timer-start');
+  const lapBtn = document.getElementById('timer-lap');
+  const displayEl = document.getElementById('timer-display');
+  const status = timerState ? timerState.status : core.TIMER_STATUS.IDLE;
+  const hasRun = timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE;
+
+  setup.classList.toggle('hidden', !timerMode || timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE);
+  document.getElementById('timer-countdown-fields').classList.toggle('hidden', timerMode !== 'countdown');
+  document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
+  run.classList.toggle('hidden', !hasRun);
+
+  if (timerMode === 'stopwatch') {
+    displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
+    document.getElementById('timer-phase').textContent = '';
+  } else if (timerState) {
+    displayEl.textContent = core.formatClock(timerState.remaining);
+    renderTimerPhase();
+  } else {
+    displayEl.textContent = core.formatClock(0);
+    document.getElementById('timer-phase').textContent = '';
+  }
+
+  startBtn.textContent = status === core.TIMER_STATUS.RUNNING
+    ? t('timer.pause')
+    : status === core.TIMER_STATUS.PAUSED
+      ? t('timer.resume')
+      : t('timer.start');
+  lapBtn.classList.toggle('hidden', !(timerMode === 'stopwatch' && (status === core.TIMER_STATUS.RUNNING || status === core.TIMER_STATUS.PAUSED)));
+  renderTimerLaps();
+}
+
+function handleTimerStart() {
+  const now = Date.now();
+  if (!timerState || timerState.status === core.TIMER_STATUS.IDLE || timerState.status === core.TIMER_STATUS.FINISHED) {
+    const config = currentTimerConfig();
+    const errors = core.validateTimerConfig(config);
+    if (errors.length > 0) {
+      showToast(t(`errors.${errors[0]}`));
+      return;
+    }
+    timerState = core.startTimer(core.createTimer(config), now);
+    startTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
+    timerState = core.pauseTimer(timerState, now);
+    stopTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.PAUSED) {
+    timerState = core.resumeTimer(timerState, now);
+    startTimerTicker();
+  }
+  renderTimer();
+}
+
+function handleTimerReset() {
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) {
+    timerState = core.resetTimer(timerState);
+  }
+  stopTimerTicker();
+  renderTimer();
+}
+
+function handleTimerModeSwitch(button) {
+  if (button.dataset.timerMode === timerMode) return;
+  timerMode = button.dataset.timerMode;
+  document.querySelectorAll('.timer-mode').forEach((b) => b.classList.toggle('active', b === button));
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) stopTimerTicker();
+  timerState = null;
+  renderTimer();
+}
+
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    switchTab(tab.dataset.tab);
+    if (tab.dataset.tab === 'exercises') renderExercises();
+  });
+});
+
+document.getElementById('fab').addEventListener('click', openExerciseSheet);
+document.getElementById('close-exercise-sheet').addEventListener('click', closeExerciseSheet);
+document.getElementById('cancel-exercise').addEventListener('click', closeExerciseSheet);
+document.getElementById('exercise-overlay').addEventListener('click', (ev) => {
+  if (ev.target === ev.currentTarget) closeExerciseSheet();
+});
+
+document.getElementById('sessions-list').addEventListener('click', (ev) => {
+  const deleteId = ev.target.dataset.delete;
+  if (deleteId && confirm(t('sessions.confirmDelete'))) {
+    sessions = core.deleteSession(sessions, deleteId);
+    storage.save(STORE_SESSIONS, sessions);
+    renderSessions();
+  }
+});
+
+document.getElementById('exercise-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const input = document.getElementById('f-ex-name');
+  const category = document.getElementById('f-ex-category').value;
+  const result = core.addExercise(exercises, input.value, uid, category);
+  if (result.error) {
+    showToast(t('toast.duplicate'));
+    return;
+  }
+  exercises = result.exercises;
+  storage.save(STORE_EXERCISES, exercises);
+  exerciseGroupState.set(category, false);
+  renderExercises();
+  closeExerciseSheet();
+  showToast(t('toast.exerciseAdded'));
+});
+
+document.getElementById('ex-search').addEventListener('input', renderExercises);
+
+document.getElementById('generator-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  generateSession(readGeneratorParams());
+});
+
+document.getElementById('gen-back').addEventListener('click', resetGeneratorView);
+
+document.getElementById('gen-retry').addEventListener('click', () => {
+  if (generatedSession) generateSession(generatedSession.params);
+});
+
+document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
+
+document.getElementById('timer-start').addEventListener('click', handleTimerStart);
+document.getElementById('timer-reset').addEventListener('click', handleTimerReset);
+document.getElementById('timer-lap').addEventListener('click', () => {
+  if (!timerState) return;
+  timerState = core.addLap(timerState, Date.now());
+  renderTimer();
+});
+document.querySelectorAll('.timer-mode').forEach((button) => {
+  button.addEventListener('click', () => handleTimerModeSwitch(button));
+});
+
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+if (isStandalone) {
+  const pullIndicator = document.getElementById('pull-indicator');
+  let pullStartY = null;
+  let pullDistance = 0;
+  let pullRefreshing = false;
+
+  const resetPull = () => {
+    pullStartY = null;
+    pullDistance = 0;
+    pullIndicator.style.transform = '';
+    pullIndicator.classList.remove('visible', 'armed');
+  };
+
+  document.addEventListener('touchstart', (ev) => {
+    if (pullRefreshing || ev.touches.length !== 1) return;
+    if (window.scrollY > 0) return;
+    if (ev.target.closest('.overlay')) return;
+    pullStartY = ev.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (ev) => {
+    if (pullStartY === null || pullRefreshing) return;
+    pullDistance = core.resistedPull(ev.touches[0].clientY - pullStartY);
+    if (pullDistance > 0) {
+      ev.preventDefault();
+      pullIndicator.style.transform = `translateY(${pullDistance}px)`;
+      pullIndicator.classList.add('visible');
+      pullIndicator.classList.toggle('armed', core.shouldRefreshOnRelease(pullDistance));
+    } else {
+      resetPull();
+    }
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (pullStartY === null) return;
+    if (core.shouldRefreshOnRelease(pullDistance)) {
+      pullRefreshing = true;
+      pullIndicator.classList.add('refreshing');
+      pullIndicator.classList.remove('armed');
+      window.location.reload();
+      return;
+    }
+    resetPull();
+  });
+
+  document.addEventListener('touchcancel', resetPull);
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+
+const STEPPER_FIELDS = [
+  ['g-count', core.GENERATOR_OPTIONS.exerciseCount, 8],
+  ['g-work', core.GENERATOR_OPTIONS.workTime, 30],
+  ['g-rest', core.GENERATOR_OPTIONS.restTime, 15],
+  ['g-rounds', core.GENERATOR_OPTIONS.rounds, 4],
+  ['g-round-rest', core.GENERATOR_OPTIONS.restBetweenRounds, 60],
+];
+
+function buildSteppers() {
+  for (const [id, options, fallback] of STEPPER_FIELDS) {
+    const root = document.getElementById(id);
+    const current = root._getValue ? root._getValue() : fallback;
+    buildStepper(id, options, current);
+  }
+  buildTimerSteppers();
+}
+
+function setLanguage(nextLang) {
+  lang = nextLang;
+  core.saveLanguage(localStorage, lang);
+  applyTranslations();
+  populateCategorySelect(document.getElementById('f-ex-category'));
+  populateStyleSelect();
+  buildSteppers();
+  if (generatedSession) renderGeneratedSession();
+  renderSessions();
+  renderExercises();
+  renderTimer();
+  document.getElementById('lang-select').value = lang;
+}
+
+document.getElementById('lang-select').addEventListener('change', (ev) => setLanguage(ev.target.value));
+
+applyTranslations();
+populateCategorySelect(document.getElementById('f-ex-category'));
+populateStyleSelect();
+
+buildSteppers();
+document.getElementById('g-style').value = 'full';
+document.getElementById('lang-select').value = lang;
+renderTimer();
+
+if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
+  exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);
+  storage.save(STORE_EXERCISES, exercises);
+}
+
+renderSessions();
