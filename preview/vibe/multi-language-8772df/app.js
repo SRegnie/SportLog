@@ -164,7 +164,7 @@ function renderGeneratedSession() {
     order.textContent = `${index + 1}.`;
     const name = document.createElement('span');
     name.className = 'ex-name';
-    name.textContent = ex.name;
+    name.textContent = core.exerciseLabel(ex, lang);
     const category = document.createElement('span');
     category.className = 'ex-category';
     category.textContent = core.categoryLabel(ex.category, lang);
@@ -350,7 +350,7 @@ function buildExerciseRow(exercise) {
     const name = document.createElement('button');
     name.type = 'button';
     name.className = 'exercise-name';
-    name.textContent = ex.name;
+    name.textContent = core.exerciseLabel(ex, lang);
     name.setAttribute('aria-label', t('row.renameAria'));
     name.addEventListener('click', renderEdit);
     const del = document.createElement('button');
