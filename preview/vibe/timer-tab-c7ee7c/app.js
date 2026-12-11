@@ -509,74 +509,56 @@ function playFinishBell() {
   playBellStrike(ctx, at + 0.45, 0.85);
 }
 
-let whistleNoise = null;
+let shotNoise = null;
 
-function whistleNoiseBuffer(ctx) {
-  if (whistleNoise) return whistleNoise;
+function shotNoiseBuffer(ctx) {
+  if (shotNoise) return shotNoise;
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  whistleNoise = buffer;
+  shotNoise = buffer;
   return buffer;
 }
 
-function playWhistle() {
+function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency) {
+  const noise = ctx.createBufferSource();
+  noise.buffer = shotNoiseBuffer(ctx);
+  noise.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.value = frequency;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, start);
+  env.gain.exponentialRampToValueAtTime(peak, start + 0.003);
+  env.gain.exponentialRampToValueAtTime(0.0001, start + decay);
+  noise.connect(filter);
+  filter.connect(env);
+  env.connect(ctx.destination);
+  noise.start(start);
+  noise.stop(start + decay + 0.05);
+}
+
+function playStarterGun() {
   const ctx = audioContext();
   if (!ctx) return;
   const at = ctx.currentTime;
-  const duration = 0.85;
 
-  const master = ctx.createGain();
-  master.gain.setValueAtTime(0.0001, at);
-  master.gain.exponentialRampToValueAtTime(0.5, at + 0.015);
-  master.gain.setValueAtTime(0.5, at + duration - 0.07);
-  master.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-  master.connect(ctx.destination);
+  const boom = ctx.createOscillator();
+  boom.type = 'sine';
+  boom.frequency.setValueAtTime(180, at);
+  boom.frequency.exponentialRampToValueAtTime(50, at + 0.25);
+  const boomEnv = ctx.createGain();
+  boomEnv.gain.setValueAtTime(0.0001, at);
+  boomEnv.gain.exponentialRampToValueAtTime(0.7, at + 0.005);
+  boomEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+  boom.connect(boomEnv);
+  boomEnv.connect(ctx.destination);
+  boom.start(at);
+  boom.stop(at + 0.35);
 
-  const trill = ctx.createOscillator();
-  trill.type = 'sine';
-  trill.frequency.value = 34;
-  const trillDepth = ctx.createGain();
-  trillDepth.gain.value = 0.18;
-
-  const carrier = ctx.createOscillator();
-  carrier.type = 'square';
-  carrier.frequency.setValueAtTime(2300, at);
-  carrier.frequency.linearRampToValueAtTime(2500, at + duration);
-  const wobble = ctx.createGain();
-  wobble.gain.value = 140;
-  trill.connect(wobble);
-  wobble.connect(carrier.frequency);
-
-  const toneFilter = ctx.createBiquadFilter();
-  toneFilter.type = 'lowpass';
-  toneFilter.frequency.value = 6500;
-  const tone = ctx.createGain();
-  tone.gain.value = 0.22;
-  trillDepth.connect(tone.gain);
-  carrier.connect(toneFilter);
-  toneFilter.connect(tone);
-  tone.connect(master);
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = whistleNoiseBuffer(ctx);
-  const noiseFilter = ctx.createBiquadFilter();
-  noiseFilter.type = 'bandpass';
-  noiseFilter.frequency.value = 2500;
-  noiseFilter.Q.value = 1.2;
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.value = 0.1;
-  trillDepth.connect(noiseGain.gain);
-  noise.connect(noiseFilter);
-  noiseFilter.connect(noiseGain);
-  noiseGain.connect(master);
-
-  carrier.start(at);
-  carrier.stop(at + duration);
-  trill.start(at);
-  trill.stop(at + duration);
-  noise.start(at);
-  noise.stop(at + duration);
+  shotNoiseBurst(ctx, at, 0.5, 0.04, 'highpass', 2500);
+  shotNoiseBurst(ctx, at, 0.65, 0.25, 'lowpass', 1400);
+  shotNoiseBurst(ctx, at + 0.18, 0.2, 0.3, 'lowpass', 900);
 }
 
 function playWoodBlock() {
@@ -630,7 +612,7 @@ function playTimerEvents(events, previousPhase, previousRemaining) {
     return;
   }
   if (events.includes('phaseEnd')) {
-    if (previousPhase === core.TIMER_PHASES.PREPARE) playWhistle();
+    if (previousPhase === core.TIMER_PHASES.PREPARE) playStarterGun();
     else playWoodBlock();
     if (navigator.vibrate) navigator.vibrate(150);
     flashTimerDisplay();
@@ -726,7 +708,7 @@ function handleTimerStart() {
       return;
     }
     timerState = core.startTimer(core.createTimer(config), now);
-    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playWhistle();
+    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playStarterGun();
     startTimerTicker();
   } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
     timerState = core.pauseTimer(timerState, now);
