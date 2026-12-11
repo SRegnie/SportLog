@@ -635,25 +635,18 @@ h2 {
   border-bottom-right-radius: 0;
 }
 
-.equipment-picker .eq-name {
-  flex: 1;
-  font-size: 0.875rem;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .equipment-picker .eq-value {
-  flex: 2;
-  text-align: right;
+  flex: 1;
+  text-align: left;
   color: var(--text);
   font-weight: 600;
+  font-size: 1.0625rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.equipment-picker .chev { color: var(--text-dim); flex-shrink: 0; }
+.equipment-picker .chev { color: var(--text-dim); flex-shrink: 0; margin-left: auto; }
 
 .equipment-picker[open] .chev { transform: rotate(180deg); }
 
