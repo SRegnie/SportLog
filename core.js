@@ -46,6 +46,15 @@ const core = (() => {
       'stepper.previous': 'Valeur précédente',
       'stepper.next': 'Valeur suivante',
       'recap.title': 'Ta séance',
+      'recap.duration': 'Durée du circuit',
+      'recap.durationNote': 'Hors échauffement et retour au calme',
+      'recap.work': 'Travail par exercice',
+      'recap.exerciseRest': 'Repos entre exercices',
+      'recap.roundRest': 'Repos entre tours',
+      'recap.sequence': 'Exercices dans l’ordre',
+      'recap.edit': 'Modifier',
+      'recap.regenerate': 'Régénérer',
+      'recap.log': 'Enregistrer comme réalisée',
       'recap.back': 'Revenir aux réglages de la séance',
       'recap.retry': 'Générer une nouvelle séance',
       'recap.go': 'Go 💪',
@@ -162,6 +171,15 @@ const core = (() => {
       'stepper.previous': 'Previous value',
       'stepper.next': 'Next value',
       'recap.title': 'Your workout',
+      'recap.duration': 'Circuit duration',
+      'recap.durationNote': 'Excludes warm-up and cool-down',
+      'recap.work': 'Work per exercise',
+      'recap.exerciseRest': 'Rest between exercises',
+      'recap.roundRest': 'Rest between rounds',
+      'recap.sequence': 'Exercises in order',
+      'recap.edit': 'Edit',
+      'recap.regenerate': 'Regenerate',
+      'recap.log': 'Log as completed',
       'recap.back': 'Back to workout settings',
       'recap.retry': 'Generate a new workout',
       'recap.go': 'Go 💪',
@@ -765,6 +783,19 @@ const core = (() => {
     return orderSessionExercises(picked);
   }
 
+  function summarizeGeneratedSession(params, exercises) {
+    const { rounds, workTime, restTime, restBetweenRounds } = params;
+    const exerciseCount = exercises.length;
+    const workSeconds = rounds * exerciseCount * workTime;
+    const exerciseRestSeconds = rounds * Math.max(0, exerciseCount - 1) * restTime;
+    const roundRestSeconds = exerciseCount > 0 ? Math.max(0, rounds - 1) * restBetweenRounds : 0;
+    return {
+      exercises: [...exercises], exerciseCount, rounds, workTime, restTime, restBetweenRounds,
+      workSeconds, exerciseRestSeconds, roundRestSeconds,
+      totalSeconds: workSeconds + exerciseRestSeconds + roundRestSeconds,
+    };
+  }
+
   function estimateSessionDuration({ exerciseCount, workTime, restTime, rounds, restBetweenRounds }) {
     const totalSeconds = rounds * exerciseCount * (workTime + restTime) + (rounds - 1) * restBetweenRounds;
     return Math.max(1, Math.ceil(totalSeconds / 60));
@@ -1279,6 +1310,7 @@ const core = (() => {
     generateSessionExercises,
     orderSessionExercises,
     muscleFamilyOf,
+    summarizeGeneratedSession,
     estimateSessionDuration,
     createExerciseBank,
     addExercise,
