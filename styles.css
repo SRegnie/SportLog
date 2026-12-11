@@ -24,8 +24,23 @@ body {
 }
 
 .app-header {
+  position: relative;
   padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem 0.75rem;
   text-align: center;
+}
+
+.lang-select {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1.25rem);
+  right: 1rem;
+  width: auto;
+  min-height: 0;
+  padding: 0.3rem 0.6rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-size: 0.8rem;
 }
 
 .app-header h1 {

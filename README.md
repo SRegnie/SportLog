@@ -9,6 +9,7 @@ All data stays on your phone (browser local storage). No account, no server.
 - **Séance**: a simple, clean generator screen. Set the number of exercises (2–30), exercise duration (10–45 s), rest between exercises (0–30 s), number of rounds (1–10) and rest between rounds (0–120 s), pick a style (haut du corps, bas du corps, core training, full body) and press « Crée ma séance ». The workout is drawn from the exercise bank's matching categories and ordered like a coach would: cardio first to warm up, then the big compound lifts (legs, full body), then the upper body (shoulders before the arms), with the abs kept together on the floor at the end; no more than two consecutive exercises of the same muscle family. It is shown on a recap screen (parameters plus each exercise with its category), with icon buttons to go back to the settings or redraw, and « Go 💪 » to log it straight into the history.
 - **Exercises**: a categorized bank of 115+ pre-filled exercises (14 categories) you can rename, recategorize, delete or extend. Exercises are grouped by category, sorted A to Z, with quick search (ignores case and accents) and collapsible category sections, both in the Exercises tab and in the session form's exercise picker. On the Exercises tab the **+** button opens a bottom sheet to add an exercise (name + category). A legacy uncategorized bank is upgraded on load (defaults merged in, extras kept under « Non classé »), and a « Restaurer les exercices par défaut » button re-adds any missing default at any time.
 - **Historique**: history of logged workouts with edit and delete; a floating **+** button in the bottom-right corner opens the workout form in a bottom sheet, without leaving the screen.
+- **Language**: French (default) or English, chosen with the picker in the header and persisted like the other settings. Every displayed string is translated — tab labels, forms, messages, the 14 categories, the session styles and the 115+ pre-filled exercises (custom exercises are shown as typed). A missing English string falls back to French, so adding a third language is just a new dictionary in `core.js`.
 
 ## Install on your phone
 
@@ -58,4 +59,4 @@ GitHub Pages must use the `gh-pages` branch as source (Settings → Pages → De
 - `manifest.webmanifest`, `icons/` — PWA installation
 - `test/core.test.js` — BDD specs for `core.js`
 
-Note: the user-facing interface is in French; code identifiers are in English.
+Note: the interface ships in French and English; code identifiers are in English. UI strings live in the `TRANSLATIONS` dictionaries in `core.js`, keyed by translation key and applied through `data-i18n` attributes in `index.html`.

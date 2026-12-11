@@ -247,6 +247,7 @@ describe('exercise bank', () => {
       assert.deepEqual(bank[0], {
         id: 'id',
         name: core.DEFAULT_EXERCISES[0].name,
+        nameEn: core.DEFAULT_EXERCISES[0].nameEn,
         category: core.DEFAULT_EXERCISES[0].category,
       });
     });
@@ -879,5 +880,250 @@ describe('pull to refresh', () => {
   it('does not refresh below the threshold', () => {
     if (!core) return notImplemented();
     assert.equal(core.shouldRefreshOnRelease(20), false);
+  });
+});
+
+describe('language preference', () => {
+  const fakeStorage = () => {
+    const map = new Map();
+    return {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+    };
+  };
+
+  it('defaults to French on a fresh install', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.loadLanguage(fakeStorage()), 'fr');
+  });
+
+  it('keeps the language chosen and saved by the user', () => {
+    if (!core) return notImplemented();
+    const store = fakeStorage();
+    core.saveLanguage(store, 'en');
+    assert.equal(core.loadLanguage(store), 'en');
+  });
+
+  it('falls back to French when the stored language is unknown', () => {
+    if (!core) return notImplemented();
+    const store = fakeStorage();
+    store.setItem('sportlog.lang', 'es');
+    assert.equal(core.loadLanguage(store), 'fr');
+  });
+
+  it('ignores an unknown language when saving', () => {
+    if (!core) return notImplemented();
+    const store = fakeStorage();
+    core.saveLanguage(store, 'es');
+    assert.equal(store.getItem('sportlog.lang'), null);
+  });
+});
+
+describe('translation dictionaries', () => {
+  it('exposes French and English as the supported languages', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.SUPPORTED_LANGUAGES, ['fr', 'en']);
+  });
+
+  it('has every French key present in the English dictionary', () => {
+    if (!core) return notImplemented();
+    for (const key of Object.keys(core.TRANSLATIONS.fr)) {
+      assert.ok(key in core.TRANSLATIONS.en, `missing English key: ${key}`);
+    }
+  });
+
+  it('has every English key present in the French dictionary', () => {
+    if (!core) return notImplemented();
+    for (const key of Object.keys(core.TRANSLATIONS.en)) {
+      assert.ok(key in core.TRANSLATIONS.fr, `missing French key: ${key}`);
+    }
+  });
+
+  it('has no empty string in either dictionary', () => {
+    if (!core) return notImplemented();
+    for (const [lang, dict] of Object.entries(core.TRANSLATIONS)) {
+      for (const [key, value] of Object.entries(dict)) {
+        assert.ok(typeof value === 'string' && value.length > 0, `empty ${lang} key: ${key}`);
+      }
+    }
+  });
+
+  it('returns the English string when the language is English', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.translate('en', 'tabs.sessions'), 'History');
+  });
+
+  it('returns the French string when the language is French', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.translate('fr', 'tabs.sessions'), 'Historique');
+  });
+
+  it('falls back to the French string when a key is missing from English', () => {
+    if (!core) return notImplemented();
+    core.TRANSLATIONS.fr['spec.french_only'] = 'Bonjour';
+    try {
+      assert.equal(core.translate('en', 'spec.french_only'), 'Bonjour');
+    } finally {
+      delete core.TRANSLATIONS.fr['spec.french_only'];
+    }
+  });
+
+  it('falls back to French when the language is unknown', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.translate('es', 'tabs.sessions'), 'Historique');
+  });
+
+  it('substitutes {variables} in translated strings', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.translate('en', 'sessions.title', { number: 3 }).includes('3'));
+  });
+
+  it('returns the key itself when it is missing from both dictionaries', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.translate('en', 'spec.unknown_key'), 'spec.unknown_key');
+  });
+});
+
+describe('translated exercise bank', () => {
+  it('gives every default exercise an English name', () => {
+    if (!core) return notImplemented();
+    for (const definition of core.DEFAULT_EXERCISES) {
+      assert.ok(
+        typeof definition.nameEn === 'string' && definition.nameEn.trim().length > 0,
+        `missing English name: ${definition.name}`
+      );
+    }
+  });
+
+  it('shows the English name of a default exercise in English', () => {
+    if (!core) return notImplemented();
+    const plank = core.DEFAULT_EXERCISES.find((d) => d.name === 'Planche');
+    assert.equal(core.exerciseLabel(plank, 'en'), plank.nameEn);
+  });
+
+  it('shows the French name of a default exercise in French', () => {
+    if (!core) return notImplemented();
+    const plank = core.DEFAULT_EXERCISES.find((d) => d.name === 'Planche');
+    assert.equal(core.exerciseLabel(plank, 'fr'), 'Planche');
+  });
+
+  it('shows a custom exercise as typed, whatever the language', () => {
+    if (!core) return notImplemented();
+    const custom = { id: 'x1', name: 'My custom move' };
+    assert.equal(core.exerciseLabel(custom, 'fr'), 'My custom move');
+    assert.equal(core.exerciseLabel(custom, 'en'), 'My custom move');
+  });
+
+  it('backfills English names when migrating an existing bank', () => {
+    if (!core) return notImplemented();
+    const stored = [{ id: 'a', name: 'Planche', category: 'Abdominaux / sangle abdominale' }];
+    const migrated = core.migrateExercises(stored, core.DEFAULT_EXERCISES, () => 'id1');
+    const plank = migrated.find((e) => e.id === 'a');
+    assert.ok(plank.nameEn && plank.nameEn.length > 0);
+  });
+
+  it('finds an exercise by its English name when searching in English', () => {
+    if (!core) return notImplemented();
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id1');
+    const names = core.filterExercises(bank, 'plank', 'en').map((e) => e.name);
+    assert.ok(names.includes('Planche'));
+  });
+
+  it('finds an exercise by its French name when searching in French', () => {
+    if (!core) return notImplemented();
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id1');
+    const names = core.filterExercises(bank, 'planche', 'fr').map((e) => e.name);
+    assert.ok(names.includes('Planche'));
+  });
+
+  it('refuses a duplicate typed in the other language', () => {
+    if (!core) return notImplemented();
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id1');
+    const result = core.addExercise(bank, 'Plank', () => 'id2');
+    assert.equal(result.error, 'DUPLICATE');
+  });
+
+  it('clears the English name when the user renames an exercise', () => {
+    if (!core) return notImplemented();
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id1');
+    const plank = bank.find((e) => e.name === 'Planche');
+    const result = core.renameExercise(bank, plank.id, 'Gainage perso');
+    const renamed = result.exercises.find((e) => e.id === plank.id);
+    assert.equal(renamed.nameEn, undefined);
+  });
+});
+
+describe('translated categories and styles', () => {
+  it('gives every category an English label', () => {
+    if (!core) return notImplemented();
+    for (const category of core.EXERCISE_CATEGORIES) {
+      const label = core.categoryLabel(category, 'en');
+      assert.ok(
+        typeof label === 'string' && label.length > 0,
+        `missing English label: ${category}`
+      );
+    }
+    assert.equal(core.categoryLabel('Épaules', 'en'), 'Shoulders');
+  });
+
+  it('labels the unclassified category in English too', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.categoryLabel(core.UNCLASSIFIED_CATEGORY, 'en'), 'Uncategorized');
+  });
+
+  it('keeps the French name as the label in French', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.categoryLabel('Épaules', 'fr'), 'Épaules');
+  });
+
+  it('returns an unknown category untouched', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.categoryLabel('Mystère', 'en'), 'Mystère');
+  });
+
+  it('gives every session style an English label', () => {
+    if (!core) return notImplemented();
+    for (const styleId of Object.keys(core.SESSION_STYLES)) {
+      assert.ok(
+        typeof core.styleLabel(styleId, 'en') === 'string' && core.styleLabel(styleId, 'en').length > 0,
+        `missing English label: ${styleId}`
+      );
+    }
+  });
+
+  it('labels the upper body style in English', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.styleLabel('upper', 'en'), 'Upper body');
+  });
+
+  it('keeps the French label in French', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.styleLabel('upper', 'fr'), 'Haut du corps');
+  });
+
+  it('sorts exercise groups by their translated category label', () => {
+    if (!core) return notImplemented();
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => 'id1');
+    const groups = core.groupByCategory(bank, 'en');
+    const labels = groups.map((g) => core.categoryLabel(g.category, 'en'));
+    const sorted = [...labels].sort((a, b) => a.localeCompare(b, 'en'));
+    assert.deepEqual(labels.filter((l) => l !== 'Uncategorized'), sorted.filter((l) => l !== 'Uncategorized'));
+  });
+});
+
+describe('localized formatting', () => {
+  it('formats a date in English when the language is English', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.formatDate('2025-12-09', 'en').includes('Dec'));
+  });
+
+  it('formats a date in French when the language is French', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.formatDate('2025-12-09', 'fr').includes('déc.'));
+  });
+
+  it('formats rest times the same way in both languages', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.formatRest(90), '1 min 30 s');
   });
 });
