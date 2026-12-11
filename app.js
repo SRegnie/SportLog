@@ -399,6 +399,214 @@ function closeExerciseSheet() {
   document.getElementById('fab').classList.remove('hidden');
 }
 
+let timerMode = 'countdown';
+let timerState = null;
+let timerTicker = null;
+let timerAudio = null;
+
+function timerOptions(field) {
+  const { min, max } = core.TIMER_LIMITS[field];
+  const options = [];
+  for (let value = min; value <= max; value += core.TIMER_STEPS[field]) options.push(value);
+  return options;
+}
+
+const TIMER_STEPPER_FIELDS = [
+  ['t-duration', 'duration', 60],
+  ['t-prepare', 'prepare', 10],
+  ['t-work', 'work', 30],
+  ['t-rest', 'rest', 15],
+  ['t-rounds', 'rounds', 4],
+  ['t-interval-prepare', 'prepare', 10],
+];
+
+function buildTimerSteppers() {
+  for (const [id, field, fallback] of TIMER_STEPPER_FIELDS) {
+    const root = document.getElementById(id);
+    const current = root._getValue ? root._getValue() : fallback;
+    buildStepper(id, timerOptions(field), current);
+  }
+}
+
+function currentTimerConfig() {
+  if (timerMode === 'countdown') {
+    return {
+      mode: 'countdown',
+      duration: document.getElementById('t-duration')._getValue(),
+      prepare: document.getElementById('t-prepare')._getValue(),
+    };
+  }
+  if (timerMode === 'interval') {
+    return {
+      mode: 'interval',
+      work: document.getElementById('t-work')._getValue(),
+      rest: document.getElementById('t-rest')._getValue(),
+      rounds: document.getElementById('t-rounds')._getValue(),
+      prepare: document.getElementById('t-interval-prepare')._getValue(),
+    };
+  }
+  return { mode: 'stopwatch' };
+}
+
+function stopTimerTicker() {
+  if (timerTicker === null) return;
+  clearInterval(timerTicker);
+  timerTicker = null;
+}
+
+function startTimerTicker() {
+  stopTimerTicker();
+  const period = timerState.mode === 'stopwatch' ? 50 : 200;
+  timerTicker = setInterval(() => {
+    const result = core.tickTimer(timerState, Date.now());
+    timerState = result.state;
+    if (result.events.length > 0) fireTimerAlert(result.events);
+    renderTimer();
+    if (timerState.status === core.TIMER_STATUS.FINISHED) stopTimerTicker();
+  }, period);
+}
+
+function beepTimerAlert() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    timerAudio = timerAudio || new Ctx();
+    if (timerAudio.state === 'suspended') timerAudio.resume();
+    const oscillator = timerAudio.createOscillator();
+    const gain = timerAudio.createGain();
+    const now = timerAudio.currentTime;
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    oscillator.connect(gain);
+    gain.connect(timerAudio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.4);
+  } catch {
+    return;
+  }
+}
+
+function fireTimerAlert(events) {
+  beepTimerAlert();
+  if (navigator.vibrate) navigator.vibrate(events.includes('finish') ? [300, 100, 300] : 200);
+  const display = document.getElementById('timer-display');
+  display.classList.add('flash');
+  setTimeout(() => display.classList.remove('flash'), 500);
+}
+
+function renderTimerPhase() {
+  const phaseEl = document.getElementById('timer-phase');
+  if (timerState.status === core.TIMER_STATUS.FINISHED) {
+    phaseEl.textContent = t('timer.finished');
+    return;
+  }
+  if (!timerState.phase || timerState.phase === core.TIMER_PHASES.COUNTDOWN) {
+    phaseEl.textContent = '';
+    return;
+  }
+  let label = t(`timer.phase.${timerState.phase}`);
+  if (timerState.mode === 'interval') {
+    label += ` · ${t('timer.phaseCount', { round: timerState.round, rounds: timerState.rounds })}`;
+  }
+  phaseEl.textContent = label;
+}
+
+function renderTimerLaps() {
+  const lapsEl = document.getElementById('timer-laps');
+  const laps = timerState && timerState.laps ? core.lapSplits(timerState) : [];
+  lapsEl.classList.toggle('hidden', laps.length === 0);
+  lapsEl.innerHTML = '';
+  for (const lap of [...laps].reverse()) {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'lap-label';
+    label.textContent = t('timer.lapLabel', { number: lap.number });
+    const split = document.createElement('span');
+    split.className = 'lap-split';
+    split.textContent = core.formatStopwatch(lap.split);
+    const total = document.createElement('span');
+    total.className = 'lap-total';
+    total.textContent = core.formatStopwatch(lap.total);
+    li.append(label, split, total);
+    lapsEl.appendChild(li);
+  }
+}
+
+function renderTimer() {
+  const setup = document.getElementById('timer-setup');
+  const run = document.getElementById('timer-run');
+  const startBtn = document.getElementById('timer-start');
+  const lapBtn = document.getElementById('timer-lap');
+  const displayEl = document.getElementById('timer-display');
+  const status = timerState ? timerState.status : core.TIMER_STATUS.IDLE;
+  const hasRun = timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE;
+
+  setup.classList.toggle('hidden', !timerMode || timerMode === 'stopwatch' || status !== core.TIMER_STATUS.IDLE);
+  document.getElementById('timer-countdown-fields').classList.toggle('hidden', timerMode !== 'countdown');
+  document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
+  run.classList.toggle('hidden', !hasRun);
+
+  if (timerMode === 'stopwatch') {
+    displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
+    document.getElementById('timer-phase').textContent = '';
+  } else if (timerState) {
+    displayEl.textContent = core.formatClock(timerState.remaining);
+    renderTimerPhase();
+  } else {
+    displayEl.textContent = core.formatClock(0);
+    document.getElementById('timer-phase').textContent = '';
+  }
+
+  startBtn.textContent = status === core.TIMER_STATUS.RUNNING
+    ? t('timer.pause')
+    : status === core.TIMER_STATUS.PAUSED
+      ? t('timer.resume')
+      : t('timer.start');
+  lapBtn.classList.toggle('hidden', !(timerMode === 'stopwatch' && (status === core.TIMER_STATUS.RUNNING || status === core.TIMER_STATUS.PAUSED)));
+  renderTimerLaps();
+}
+
+function handleTimerStart() {
+  const now = Date.now();
+  if (!timerState || timerState.status === core.TIMER_STATUS.IDLE || timerState.status === core.TIMER_STATUS.FINISHED) {
+    const config = currentTimerConfig();
+    const errors = core.validateTimerConfig(config);
+    if (errors.length > 0) {
+      showToast(t(`errors.${errors[0]}`));
+      return;
+    }
+    timerState = core.startTimer(core.createTimer(config), now);
+    startTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
+    timerState = core.pauseTimer(timerState, now);
+    stopTimerTicker();
+  } else if (timerState.status === core.TIMER_STATUS.PAUSED) {
+    timerState = core.resumeTimer(timerState, now);
+    startTimerTicker();
+  }
+  renderTimer();
+}
+
+function handleTimerReset() {
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) {
+    timerState = core.resetTimer(timerState);
+  }
+  stopTimerTicker();
+  renderTimer();
+}
+
+function handleTimerModeSwitch(button) {
+  if (button.dataset.timerMode === timerMode) return;
+  timerMode = button.dataset.timerMode;
+  document.querySelectorAll('.timer-mode').forEach((b) => b.classList.toggle('active', b === button));
+  if (timerState && timerState.status !== core.TIMER_STATUS.IDLE) stopTimerTicker();
+  timerState = null;
+  renderTimer();
+}
+
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.tab);
@@ -453,6 +661,17 @@ document.getElementById('gen-retry').addEventListener('click', () => {
 });
 
 document.getElementById('gen-go').addEventListener('click', logGeneratedSession);
+
+document.getElementById('timer-start').addEventListener('click', handleTimerStart);
+document.getElementById('timer-reset').addEventListener('click', handleTimerReset);
+document.getElementById('timer-lap').addEventListener('click', () => {
+  if (!timerState) return;
+  timerState = core.addLap(timerState, Date.now());
+  renderTimer();
+});
+document.querySelectorAll('.timer-mode').forEach((button) => {
+  button.addEventListener('click', () => handleTimerModeSwitch(button));
+});
 
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
@@ -522,6 +741,7 @@ function buildSteppers() {
     const current = root._getValue ? root._getValue() : fallback;
     buildStepper(id, options, current);
   }
+  buildTimerSteppers();
 }
 
 function setLanguage(nextLang) {
@@ -534,6 +754,7 @@ function setLanguage(nextLang) {
   if (generatedSession) renderGeneratedSession();
   renderSessions();
   renderExercises();
+  renderTimer();
   document.getElementById('lang-select').value = lang;
 }
 
@@ -546,6 +767,7 @@ populateStyleSelect();
 buildSteppers();
 document.getElementById('g-style').value = 'full';
 document.getElementById('lang-select').value = lang;
+renderTimer();
 
 if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
   exercises = core.createExerciseBank(core.DEFAULT_EXERCISES, uid);

@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=36">
 
 
 </head>
@@ -29,6 +29,7 @@
     <button class="tab active" data-tab="session" role="tab" data-i18n="tabs.session">Séance</button>
     <button class="tab" data-tab="exercises" role="tab" data-i18n="tabs.exercises">Exercices</button>
     <button class="tab" data-tab="sessions" role="tab" data-i18n="tabs.sessions">Historique</button>
+    <button class="tab" data-tab="timer" role="tab" data-i18n="tabs.timer">Minuteur</button>
   </nav>
 
   <div id="pull-indicator" class="pull-indicator" aria-hidden="true"><span class="spinner"></span></div>
@@ -108,6 +109,64 @@
       <p id="exercises-empty" class="empty hidden" data-i18n="exercises.empty">La banque d'exercices est vide.</p>
       <p id="exercises-noresult" class="empty hidden" data-i18n="exercises.noresult">Aucun exercice ne correspond à la recherche.</p>
     </section>
+
+    <section id="tab-timer" class="panel">
+      <div class="timer-modes" role="group">
+        <button type="button" class="timer-mode active" data-timer-mode="countdown" data-i18n="timer.mode.countdown">Minuteur</button>
+        <button type="button" class="timer-mode" data-timer-mode="stopwatch" data-i18n="timer.mode.stopwatch">Chrono</button>
+        <button type="button" class="timer-mode" data-timer-mode="interval" data-i18n="timer.mode.interval">Intervalles</button>
+      </div>
+
+      <div id="timer-setup">
+        <div id="timer-countdown-fields">
+          <div class="field">
+            <label for="t-duration" data-i18n="timer.duration">Durée (s)</label>
+            <div class="stepper" id="t-duration" role="group" data-i18n-aria="aria.timerDuration" aria-label="Durée du minuteur en secondes"></div>
+          </div>
+          <div class="field">
+            <label for="t-prepare" data-i18n="timer.prepare">Départ différé (s)</label>
+            <div class="stepper" id="t-prepare" role="group" data-i18n-aria="aria.timerPrepare" aria-label="Départ différé en secondes"></div>
+          </div>
+        </div>
+        <div id="timer-interval-fields" class="hidden">
+          <div class="field-row">
+            <div class="field">
+              <label for="t-work" data-i18n="timer.work">Travail (s)</label>
+              <div class="stepper" id="t-work" role="group" data-i18n-aria="aria.timerWork" aria-label="Temps de travail en secondes"></div>
+            </div>
+            <div class="field">
+              <label for="t-rest" data-i18n="timer.rest">Repos (s)</label>
+              <div class="stepper" id="t-rest" role="group" data-i18n-aria="aria.rest" aria-label="Repos en secondes"></div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="t-rounds" data-i18n="timer.rounds">Tours</label>
+              <div class="stepper" id="t-rounds" role="group" data-i18n-aria="aria.rounds" aria-label="Nombre de tours"></div>
+            </div>
+            <div class="field">
+              <label for="t-interval-prepare" data-i18n="timer.prepare">Départ différé (s)</label>
+              <div class="stepper" id="t-interval-prepare" role="group" data-i18n-aria="aria.timerPrepare" aria-label="Départ différé en secondes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="timer-run" class="hidden">
+        <div id="timer-phase" class="timer-phase"></div>
+        <div id="timer-display" class="timer-display">00:00</div>
+        <ol id="timer-laps" class="timer-laps hidden"></ol>
+        <div class="timer-actions">
+          <button type="button" id="timer-reset" class="btn icon" data-i18n-aria="timer.reset" aria-label="Réinitialiser">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          <button type="button" id="timer-lap" class="btn icon hidden" data-i18n-aria="timer.lap" aria-label="Tour">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4c3-2 6 2 9 0s5-1 7 0v10c-2-1-4-2-7 0s-6-2-9 0"/></svg>
+          </button>
+          <button type="button" id="timer-start" class="btn primary" data-i18n="timer.start">Démarrer</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <button id="fab" class="fab hidden" data-i18n-aria="fab.newExercise" aria-label="Nouvel exercice">+</button>
@@ -136,7 +195,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="core.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>
