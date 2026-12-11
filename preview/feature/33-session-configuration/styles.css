@@ -906,3 +906,28 @@ h2 {
 .lap-split { color: var(--text); font-weight: 600; }
 
 .lap-total { color: var(--text-dim); font-size: 0.9rem; }
+
+
+/* Session configuration disclosure */
+.generator-advanced {
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.generator-advanced > summary {
+  min-height: 3rem;
+  padding: 0.8rem 0.9rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.generator-advanced > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.generator-advanced-fields {
+  padding: 0 0.9rem 0.5rem;
+}
