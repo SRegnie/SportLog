@@ -1,5 +1,6 @@
 const STORE_SESSIONS = 'sportlog.sessions';
 const STORE_EXERCISES = 'sportlog.exercises';
+const STORE_THEME = 'sportlog.theme';
 
 const storage = core.createStorage(localStorage);
 let lang = core.loadLanguage(localStorage);
@@ -399,6 +400,80 @@ function closeExerciseSheet() {
   document.getElementById('fab').classList.remove('hidden');
 }
 
+let themeId = core.loadThemeId(localStorage, STORE_THEME);
+
+const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function selectedTheme(id) {
+  return id === core.AUTO_THEME.id
+    ? core.resolveAutoTheme(colorSchemeQuery.matches ? 'dark' : 'light')
+    : core.resolveTheme(id);
+}
+
+function applyTheme(id) {
+  themeId = id;
+  const theme = selectedTheme(id);
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(theme.variables)) {
+    root.style.setProperty(name, value);
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme.themeColor);
+  document.querySelectorAll('.theme-option').forEach((option) => {
+    option.setAttribute('aria-checked', String(option.dataset.theme === themeId));
+  });
+}
+
+function buildThemeOptions() {
+  const list = document.getElementById('theme-list');
+  list.innerHTML = '';
+  const options = [core.AUTO_THEME, ...Object.values(core.THEMES)];
+  for (const theme of options) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'theme-option';
+    option.dataset.theme = theme.id;
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', String(theme.id === themeId));
+    const label = document.createElement('span');
+    label.className = 'theme-label';
+    label.textContent = theme.label;
+    const swatches = document.createElement('span');
+    swatches.className = 'theme-swatch';
+    swatches.setAttribute('aria-hidden', 'true');
+    const swatchThemes = theme.id === core.AUTO_THEME.id
+      ? [core.resolveAutoTheme('light'), core.resolveAutoTheme('dark')]
+      : [theme];
+    for (const swatchTheme of swatchThemes) {
+      for (const name of ['--bg', '--accent']) {
+        const dot = document.createElement('span');
+        dot.style.background = swatchTheme.variables[name];
+        swatches.appendChild(dot);
+      }
+    }
+    option.append(label, swatches);
+    option.addEventListener('click', () => {
+      if (theme.id !== themeId && core.saveThemeId(localStorage, STORE_THEME, theme.id)) {
+        applyTheme(theme.id);
+      }
+      closeThemeSheet();
+    });
+    list.appendChild(option);
+  }
+}
+
+colorSchemeQuery.addEventListener('change', () => {
+  if (themeId === core.AUTO_THEME.id) applyTheme(core.AUTO_THEME.id);
+});
+
+function openThemeSheet() {
+  document.getElementById('theme-overlay').classList.remove('hidden');
+}
+
+function closeThemeSheet() {
+  document.getElementById('theme-overlay').classList.add('hidden');
+}
+
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.tab);
@@ -440,6 +515,12 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
 });
 
 document.getElementById('ex-search').addEventListener('input', renderExercises);
+
+document.getElementById('theme-button').addEventListener('click', openThemeSheet);
+document.getElementById('close-theme-sheet').addEventListener('click', closeThemeSheet);
+document.getElementById('theme-overlay').addEventListener('click', (ev) => {
+  if (ev.target === ev.currentTarget) closeThemeSheet();
+});
 
 document.getElementById('generator-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -542,6 +623,8 @@ document.getElementById('lang-select').addEventListener('change', (ev) => setLan
 applyTranslations();
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
+buildThemeOptions();
+applyTheme(themeId);
 
 buildSteppers();
 document.getElementById('g-style').value = 'full';
