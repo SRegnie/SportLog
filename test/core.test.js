@@ -1037,3 +1037,38 @@ describe('themes', () => {
     assert.equal(storage.getItem('sportlog.theme'), null);
   });
 });
+
+describe('automatic theme following the system', () => {
+  it('offers an Auto option alongside the 5 themes', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.AUTO_THEME, { id: 'auto', label: 'Auto' });
+    assert.ok(!Object.prototype.hasOwnProperty.call(core.THEMES, 'auto'));
+  });
+
+  it('maps the light system scheme to the Clair theme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('light'), core.THEMES.clair);
+  });
+
+  it('maps the dark system scheme to the Nuit theme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('dark'), core.THEMES.nuit);
+  });
+
+  it('falls back to the default theme for an unknown system scheme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('inconnu'), core.THEMES[core.DEFAULT_THEME_ID]);
+    assert.equal(core.resolveAutoTheme(undefined), core.THEMES[core.DEFAULT_THEME_ID]);
+  });
+
+  it('persists the auto choice like the other themes', () => {
+    if (!core) return notImplemented();
+    const map = new Map();
+    const storage = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+    };
+    assert.equal(core.saveThemeId(storage, 'sportlog.theme', 'auto'), true);
+    assert.equal(core.loadThemeId(storage, 'sportlog.theme'), 'auto');
+  });
+});
