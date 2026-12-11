@@ -610,6 +610,74 @@ h2 {
 
 .recap-actions .btn.primary { flex: 1; margin-top: 0; }
 
+.equipment-picker { margin-bottom: 0; }
+
+.equipment-picker summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.equipment-picker summary::-webkit-details-marker { display: none; }
+
+.equipment-picker summary:active { filter: brightness(1.15); }
+
+.equipment-picker[open] summary {
+  border-color: var(--accent);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.equipment-picker .eq-name {
+  flex: 1;
+  font-size: 0.875rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.equipment-picker .eq-value {
+  flex: 2;
+  text-align: right;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.equipment-picker .chev { color: var(--text-dim); flex-shrink: 0; }
+
+.equipment-picker[open] .chev { transform: rotate(180deg); }
+
+select[multiple] {
+  min-height: 0;
+  height: 10.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+select[multiple] option {
+  padding: 0.45rem 0.3rem;
+  border-radius: 8px;
+}
+
+select[multiple] option:checked {
+  background: var(--accent-dark);
+  color: var(--text);
+}
+
+.equipment-picker select[multiple] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .stepper {
   display: flex;
   align-items: stretch;

@@ -31,6 +31,8 @@ const core = (() => {
       'tabs.exercises': 'Exercices',
       'tabs.sessions': 'Historique',
       'form.styleLabel': 'Style de séance',
+      'form.equipment': 'Matériel',
+      'form.equipmentNone': 'Aucun',
       'form.rounds': 'Nombre de tours',
       'form.count': 'Nombre d’exercices',
       'form.work': 'Durée d’exercice (s)',
@@ -99,6 +101,7 @@ const core = (() => {
       'aria.rest': 'Repos en secondes',
       'aria.roundRest': 'Repos entre les tours en secondes',
       'aria.style': 'Style de séance',
+      'aria.equipment': 'Matériel disponible',
       'tabs.timer': 'Minuteur',
       'timer.mode.countdown': 'Minuteur',
       'timer.mode.stopwatch': 'Chrono',
@@ -140,6 +143,8 @@ const core = (() => {
       'tabs.exercises': 'Exercises',
       'tabs.sessions': 'History',
       'form.styleLabel': 'Workout style',
+      'form.equipment': 'Equipment',
+      'form.equipmentNone': 'None',
       'form.rounds': 'Rounds',
       'form.count': 'Number of exercises',
       'form.work': 'Exercise duration (s)',
@@ -208,6 +213,7 @@ const core = (() => {
       'aria.rest': 'Rest in seconds',
       'aria.roundRest': 'Rest between rounds in seconds',
       'aria.style': 'Workout style',
+      'aria.equipment': 'Available equipment',
       'tabs.timer': 'Timer',
       'timer.mode.countdown': 'Countdown',
       'timer.mode.stopwatch': 'Stopwatch',
@@ -301,6 +307,25 @@ const core = (() => {
 
   const UNCLASSIFIED_CATEGORY = 'Non classé';
 
+  const EQUIPMENT_OPTIONS = [
+    { id: 'elastique', label: 'Élastique de résistance', labelEn: 'Resistance band' },
+    { id: 'halteres', label: 'Haltères', labelEn: 'Dumbbells' },
+    { id: 'kettlebell', label: 'Kettlebell', labelEn: 'Kettlebell' },
+    { id: 'barre', label: 'Barre + disques', labelEn: 'Barbell + plates' },
+    { id: 'traction', label: 'Barre de traction', labelEn: 'Pull-up bar' },
+    { id: 'paralleles', label: 'Barres parallèles', labelEn: 'Parallel bars' },
+    { id: 'banc', label: 'Banc / box / step', labelEn: 'Bench / box / step' },
+    { id: 'corde', label: 'Corde à sauter', labelEn: 'Jump rope' },
+    { id: 'battle_rope', label: 'Battle rope', labelEn: 'Battle rope' },
+    { id: 'ballon', label: 'Slam ball / médecine ball', labelEn: 'Slam ball / medicine ball' },
+    { id: 'rameur', label: 'Rameur', labelEn: 'Rowing machine' },
+    { id: 'velo', label: 'Vélo / elliptique', labelEn: 'Bike / elliptical' },
+    { id: 'assault', label: 'Assault bike', labelEn: 'Assault bike' },
+    { id: 'tapis', label: 'Tapis de course', labelEn: 'Treadmill' },
+  ].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+
+  const EQUIPMENT_IDS = new Set(EQUIPMENT_OPTIONS.map((option) => option.id));
+
   const SESSION_STYLES = {
     upper: {
       label: 'Haut du corps',
@@ -367,7 +392,7 @@ const core = (() => {
     { name: 'Bicycle crunches', nameEn: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
     { name: 'Ciseaux abdominaux', nameEn: 'Scissor kicks', category: 'Abdominaux / sangle abdominale' },
     { name: 'Crunches', nameEn: 'Crunches', category: 'Abdominaux / sangle abdominale' },
-    { name: 'Crunches rameur', nameEn: 'Rowing crunches', category: 'Abdominaux / sangle abdominale' },
+    { name: 'Crunches rameur', nameEn: 'Rowing crunches', category: 'Abdominaux / sangle abdominale', equipment: [['rameur']] },
     { name: 'Dead bugs', nameEn: 'Dead bugs', category: 'Abdominaux / sangle abdominale' },
     { name: 'Gainage côté', nameEn: 'Side plank', category: 'Abdominaux / sangle abdominale' },
     { name: 'Gainage simple', nameEn: 'Plank', category: 'Abdominaux / sangle abdominale' },
@@ -393,50 +418,50 @@ const core = (() => {
     { name: 'V-ups', nameEn: 'V-ups', category: 'Abdominaux / sangle abdominale' },
     { name: 'Squats Malasana', nameEn: 'Malasana squats', category: 'Adducteurs' },
     { name: 'Squats sumo', nameEn: 'Sumo squats', category: 'Adducteurs' },
-    { name: 'Pull-ups', nameEn: 'Pull-ups', category: 'Avant-bras / Poigne' },
-    { name: 'Rowing', nameEn: 'Rows', category: 'Avant-bras / Poigne' },
-    { name: 'Rowing inversé', nameEn: 'Inverted rows', category: 'Avant-bras / Poigne' },
-    { name: 'Curl biceps barre supination', nameEn: 'Supinated barbell curls', category: 'Avant-bras / Poigne' },
-    { name: 'Curl biceps haltère', nameEn: 'Dumbbell biceps curls', category: 'Avant-bras / Poigne' },
-    { name: 'Rowing unilatéral haltère / bûcheron', nameEn: 'Single-arm dumbbell row / woodchoppers', category: 'Avant-bras / Poigne' },
-    { name: 'Tirage corde infinie', nameEn: 'Endless rope pulls', category: 'Avant-bras / Poigne' },
-    { name: 'Tirage ski', nameEn: 'Ski erg pulls', category: 'Avant-bras / Poigne' },
-    { name: 'Curl biceps élastique', nameEn: 'Band biceps curls', category: 'Biceps' },
-    { name: 'Curl biceps marteau à l’élastique', nameEn: 'Band hammer curls', category: 'Biceps' },
-    { name: 'Curl unilatéral à l’élastique', nameEn: 'Single-arm band curls', category: 'Biceps' },
-    { name: 'Maintien isométrique à 90°', nameEn: 'Isometric hold at 90°', category: 'Biceps' },
-    { name: 'Tractions supination', nameEn: 'Chin-ups', category: 'Biceps' },
-    { name: 'Assault bike', nameEn: 'Assault bike', category: 'Cardio / conditionnement' },
-    { name: 'Battle rope', nameEn: 'Battle ropes', category: 'Cardio / conditionnement' },
+    { name: 'Pull-ups', nameEn: 'Pull-ups', category: 'Avant-bras / Poigne', equipment: [['traction']] },
+    { name: 'Rowing', nameEn: 'Rows', category: 'Avant-bras / Poigne', equipment: [['rameur']] },
+    { name: 'Rowing inversé', nameEn: 'Inverted rows', category: 'Avant-bras / Poigne', equipment: [['traction']] },
+    { name: 'Curl biceps barre supination', nameEn: 'Supinated barbell curls', category: 'Avant-bras / Poigne', equipment: [['barre']] },
+    { name: 'Curl biceps haltère', nameEn: 'Dumbbell biceps curls', category: 'Avant-bras / Poigne', equipment: [['halteres']] },
+    { name: 'Rowing unilatéral haltère / bûcheron', nameEn: 'Single-arm dumbbell row / woodchoppers', category: 'Avant-bras / Poigne', equipment: [['halteres']] },
+    { name: 'Tirage corde infinie', nameEn: 'Endless rope pulls', category: 'Avant-bras / Poigne', equipment: [['elastique']] },
+    { name: 'Tirage ski', nameEn: 'Ski erg pulls', category: 'Avant-bras / Poigne', equipment: [['rameur']] },
+    { name: 'Curl biceps élastique', nameEn: 'Band biceps curls', category: 'Biceps', equipment: [['elastique']] },
+    { name: 'Curl biceps marteau à l’élastique', nameEn: 'Band hammer curls', category: 'Biceps', equipment: [['elastique']] },
+    { name: 'Curl unilatéral à l’élastique', nameEn: 'Single-arm band curls', category: 'Biceps', equipment: [['elastique']] },
+    { name: 'Maintien isométrique à 90°', nameEn: 'Isometric hold at 90°', category: 'Biceps', equipment: [['halteres'], ['elastique']] },
+    { name: 'Tractions supination', nameEn: 'Chin-ups', category: 'Biceps', equipment: [['traction']] },
+    { name: 'Assault bike', nameEn: 'Assault bike', category: 'Cardio / conditionnement', equipment: [['assault']] },
+    { name: 'Battle rope', nameEn: 'Battle ropes', category: 'Cardio / conditionnement', equipment: [['battle_rope']] },
     { name: 'Burpee walk', nameEn: 'Burpee walk', category: 'Cardio / conditionnement' },
     { name: 'Burpees', nameEn: 'Burpees', category: 'Cardio / conditionnement' },
-    { name: 'Corde à sauter', nameEn: 'Jump rope', category: 'Cardio / conditionnement' },
+    { name: 'Corde à sauter', nameEn: 'Jump rope', category: 'Cardio / conditionnement', equipment: [['corde']] },
     { name: 'Jumping jacks', nameEn: 'Jumping jacks', category: 'Cardio / conditionnement' },
     { name: 'Jumping jacks + squats', nameEn: 'Jumping jacks + squats', category: 'Cardio / conditionnement' },
     { name: 'Montées de genoux sur place', nameEn: 'High knees', category: 'Cardio / conditionnement' },
-    { name: 'Rameur', nameEn: 'Rowing machine', category: 'Cardio / conditionnement' },
+    { name: 'Rameur', nameEn: 'Rowing machine', category: 'Cardio / conditionnement', equipment: [['rameur']] },
     { name: 'Sautiller sur place', nameEn: 'Hops in place', category: 'Cardio / conditionnement' },
     { name: 'Shadow boxing', nameEn: 'Shadow boxing', category: 'Cardio / conditionnement' },
     { name: 'Sprint sur place (tipping)', nameEn: 'Sprinting in place (tipping)', category: 'Cardio / conditionnement' },
-    { name: 'Sprint tapis de course', nameEn: 'Treadmill sprints', category: 'Cardio / conditionnement' },
-    { name: 'Vélo', nameEn: 'Cycling', category: 'Cardio / conditionnement' },
-    { name: 'Vélo elliptique', nameEn: 'Elliptical', category: 'Cardio / conditionnement' },
-    { name: 'Soulevé de terre', nameEn: 'Deadlifts', category: 'Dos / dorsaux' },
-    { name: 'Développé couché', nameEn: 'Bench press', category: 'Épaules' },
-    { name: 'Développé épaules à l’élastique', nameEn: 'Band shoulder press', category: 'Épaules' },
-    { name: 'Dips', nameEn: 'Dips', category: 'Épaules' },
-    { name: 'Dips banc', nameEn: 'Bench dips', category: 'Épaules' },
-    { name: 'Dips barres parallèles', nameEn: 'Parallel bar dips', category: 'Épaules' },
-    { name: 'Élévations frontales', nameEn: 'Front raises', category: 'Épaules' },
-    { name: 'Élévations frontales à l’élastique', nameEn: 'Band front raises', category: 'Épaules' },
-    { name: 'Élévations latérales', nameEn: 'Lateral raises', category: 'Épaules' },
-    { name: 'Élévations latérales à l’élastique', nameEn: 'Band lateral raises', category: 'Épaules' },
-    { name: 'Face pull à l’élastique', nameEn: 'Band face pulls', category: 'Épaules' },
+    { name: 'Sprint tapis de course', nameEn: 'Treadmill sprints', category: 'Cardio / conditionnement', equipment: [['tapis']] },
+    { name: 'Vélo', nameEn: 'Cycling', category: 'Cardio / conditionnement', equipment: [['velo']] },
+    { name: 'Vélo elliptique', nameEn: 'Elliptical', category: 'Cardio / conditionnement', equipment: [['velo']] },
+    { name: 'Soulevé de terre', nameEn: 'Deadlifts', category: 'Dos / dorsaux', equipment: [['barre'], ['halteres']] },
+    { name: 'Développé couché', nameEn: 'Bench press', category: 'Épaules', equipment: [['barre', 'banc']] },
+    { name: 'Développé épaules à l’élastique', nameEn: 'Band shoulder press', category: 'Épaules', equipment: [['elastique']] },
+    { name: 'Dips', nameEn: 'Dips', category: 'Épaules', equipment: [['paralleles']] },
+    { name: 'Dips banc', nameEn: 'Bench dips', category: 'Épaules', equipment: [['banc']] },
+    { name: 'Dips barres parallèles', nameEn: 'Parallel bar dips', category: 'Épaules', equipment: [['paralleles']] },
+    { name: 'Élévations frontales', nameEn: 'Front raises', category: 'Épaules', equipment: [['halteres']] },
+    { name: 'Élévations frontales à l’élastique', nameEn: 'Band front raises', category: 'Épaules', equipment: [['elastique']] },
+    { name: 'Élévations latérales', nameEn: 'Lateral raises', category: 'Épaules', equipment: [['halteres']] },
+    { name: 'Élévations latérales à l’élastique', nameEn: 'Band lateral raises', category: 'Épaules', equipment: [['elastique']] },
+    { name: 'Face pull à l’élastique', nameEn: 'Band face pulls', category: 'Épaules', equipment: [['elastique']] },
     { name: 'Gainage commando', nameEn: 'Commando plank', category: 'Épaules' },
     { name: 'Handstand push-ups', nameEn: 'Handstand push-ups', category: 'Épaules' },
-    { name: 'Oiseau', nameEn: 'Reverse flys', category: 'Épaules' },
-    { name: 'Oiseau à l’élastique', nameEn: 'Band reverse flys', category: 'Épaules' },
-    { name: 'Oiseau buste penché', nameEn: 'Bent-over reverse flys', category: 'Épaules' },
+    { name: 'Oiseau', nameEn: 'Reverse flys', category: 'Épaules', equipment: [['halteres']] },
+    { name: 'Oiseau à l’élastique', nameEn: 'Band reverse flys', category: 'Épaules', equipment: [['elastique']] },
+    { name: 'Oiseau buste penché', nameEn: 'Bent-over reverse flys', category: 'Épaules', equipment: [['halteres']] },
     { name: 'Pike push-ups', nameEn: 'Pike push-ups', category: 'Épaules' },
     { name: 'Pompes / à genou', nameEn: 'Push-ups / on knees', category: 'Épaules' },
     { name: 'Pompes archers / à genou', nameEn: 'Archer push-ups / on knees', category: 'Épaules' },
@@ -447,38 +472,38 @@ const core = (() => {
     { name: 'Pompes spiderman', nameEn: 'Spiderman push-ups', category: 'Épaules' },
     { name: 'Pompes toucher épaules', nameEn: 'Push-up shoulder taps', category: 'Épaules' },
     { name: 'Pompes rotation pointé ciel', nameEn: 'Push-up with rotation and sky reach', category: 'Épaules' },
-    { name: 'Rotation externe à l’élastique', nameEn: 'Band external rotations', category: 'Épaules' },
-    { name: 'Shoulder press', nameEn: 'Shoulder press', category: 'Épaules' },
-    { name: 'Slam balls', nameEn: 'Ball slams', category: 'Épaules' },
-    { name: 'Snatch', nameEn: 'Snatch', category: 'Épaules' },
-    { name: 'Thrusters', nameEn: 'Thrusters', category: 'Épaules' },
-    { name: 'Y-raise à l’élastique', nameEn: 'Band Y-raises', category: 'Épaules' },
+    { name: 'Rotation externe à l’élastique', nameEn: 'Band external rotations', category: 'Épaules', equipment: [['elastique']] },
+    { name: 'Shoulder press', nameEn: 'Shoulder press', category: 'Épaules', equipment: [['halteres']] },
+    { name: 'Slam balls', nameEn: 'Ball slams', category: 'Épaules', equipment: [['ballon']] },
+    { name: 'Snatch', nameEn: 'Snatch', category: 'Épaules', equipment: [['kettlebell'], ['barre']] },
+    { name: 'Thrusters', nameEn: 'Thrusters', category: 'Épaules', equipment: [['halteres']] },
+    { name: 'Y-raise à l’élastique', nameEn: 'Band Y-raises', category: 'Épaules', equipment: [['elastique']] },
     { name: 'Pigeon Good morning', nameEn: 'Pigeon good mornings', category: 'Fessiers' },
     { name: 'Posture de la prière', nameEn: 'Prayer pose', category: 'Mobilité / récupération' },
     { name: 'Fentes alternées arrière', nameEn: 'Alternating reverse lunges', category: 'Quadriceps' },
     { name: 'Fentes alternées avant', nameEn: 'Alternating forward lunges', category: 'Quadriceps' },
     { name: 'Fentes alternées côté + saut', nameEn: 'Alternating side lunges + jump', category: 'Quadriceps' },
     { name: 'Fentes alternées en marchant', nameEn: 'Alternating walking lunges', category: 'Quadriceps' },
-    { name: 'Fentes alternées en marchant avec poids', nameEn: 'Weighted walking lunges', category: 'Quadriceps' },
+    { name: 'Fentes alternées en marchant avec poids', nameEn: 'Weighted walking lunges', category: 'Quadriceps', equipment: [['halteres']] },
     { name: 'Fentes alternées sautées', nameEn: 'Alternating jump lunges', category: 'Quadriceps' },
-    { name: 'Fentes bulgares sur banc', nameEn: 'Bulgarian split squats on a bench', category: 'Quadriceps' },
+    { name: 'Fentes bulgares sur banc', nameEn: 'Bulgarian split squats on a bench', category: 'Quadriceps', equipment: [['banc']] },
     { name: 'Chaise', nameEn: 'Wall sit', category: 'Quadriceps' },
     { name: 'Saut devant squat', nameEn: 'Squat with forward jump', category: 'Quadriceps' },
-    { name: 'Saut sur box', nameEn: 'Box jumps', category: 'Quadriceps' },
+    { name: 'Saut sur box', nameEn: 'Box jumps', category: 'Quadriceps', equipment: [['banc']] },
     { name: 'Squats', nameEn: 'Squats', category: 'Quadriceps' },
     { name: 'Squats 1,2 jump', nameEn: 'Squats 1, 2 jump', category: 'Quadriceps' },
-    { name: 'Squats avec poids / kettlebell', nameEn: 'Weighted squats / kettlebell', category: 'Quadriceps' },
+    { name: 'Squats avec poids / kettlebell', nameEn: 'Weighted squats / kettlebell', category: 'Quadriceps', equipment: [['halteres'], ['kettlebell']] },
     { name: 'Squats sautés', nameEn: 'Jump squats', category: 'Quadriceps' },
     { name: 'Squats touché sol entre jambes', nameEn: 'Squats touching the floor between the legs', category: 'Quadriceps' },
-    { name: 'Squats wall ball', nameEn: 'Wall ball squats', category: 'Quadriceps' },
-    { name: 'Step-ups', nameEn: 'Step-ups', category: 'Quadriceps' },
-    { name: 'Extension au-dessus de la tête à l’élastique', nameEn: 'Band overhead triceps extensions', category: 'Triceps' },
-    { name: 'Extension triceps unilatérale à l’élastique', nameEn: 'Single-arm band triceps extensions', category: 'Triceps' },
-    { name: 'Kick-back à l’élastique', nameEn: 'Band triceps kickbacks', category: 'Triceps' },
+    { name: 'Squats wall ball', nameEn: 'Wall ball squats', category: 'Quadriceps', equipment: [['ballon']] },
+    { name: 'Step-ups', nameEn: 'Step-ups', category: 'Quadriceps', equipment: [['banc']] },
+    { name: 'Extension au-dessus de la tête à l’élastique', nameEn: 'Band overhead triceps extensions', category: 'Triceps', equipment: [['elastique']] },
+    { name: 'Extension triceps unilatérale à l’élastique', nameEn: 'Single-arm band triceps extensions', category: 'Triceps', equipment: [['elastique']] },
+    { name: 'Kick-back à l’élastique', nameEn: 'Band triceps kickbacks', category: 'Triceps', equipment: [['elastique']] },
     { name: 'Pompes diamant', nameEn: 'Diamond push-ups', category: 'Triceps' },
     { name: 'Pompes prise serrée', nameEn: 'Close-grip push-ups', category: 'Triceps' },
-    { name: 'Push-down à l’élastique', nameEn: 'Band pushdowns', category: 'Triceps' },
-    { name: 'Kettlebell swings', nameEn: 'Kettlebell swings', category: 'Complets / full body' },
+    { name: 'Push-down à l’élastique', nameEn: 'Band pushdowns', category: 'Triceps', equipment: [['elastique']] },
+    { name: 'Kettlebell swings', nameEn: 'Kettlebell swings', category: 'Complets / full body', equipment: [['kettlebell']] },
   ];
 
   function validateSession(payload) {
@@ -530,11 +555,28 @@ const core = (() => {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
+  function normalizeEquipment(equipment) {
+    if (!Array.isArray(equipment)) return [];
+    return equipment.filter(
+      (combo) => Array.isArray(combo) && combo.length > 0 && combo.every((id) => EQUIPMENT_IDS.has(id))
+    );
+  }
+
+  function isExerciseFeasible(exercise, available) {
+    const combos = exercise.equipment || [];
+    return combos.length === 0 || combos.some((combo) => combo.every((id) => available.includes(id)));
+  }
+
+  function filterExercisesByEquipment(exercises, available) {
+    return exercises.filter((e) => isExerciseFeasible(e, available));
+  }
+
   function normalizeExercises(exercises) {
     const known = [...EXERCISE_CATEGORIES, UNCLASSIFIED_CATEGORY];
     return exercises.map((e) => ({
       ...e,
       category: known.includes(e.category) ? e.category : UNCLASSIFIED_CATEGORY,
+      equipment: normalizeEquipment(e.equipment),
     }));
   }
 
@@ -555,13 +597,20 @@ const core = (() => {
   function migrateExercises(exercises, defaults, generateId) {
     const known = [...EXERCISE_CATEGORIES, UNCLASSIFIED_CATEGORY];
     const wasLegacy = !exercises.some((e) => known.includes(e.category));
-    let migrated = normalizeExercises(exercises);
-    if (wasLegacy) migrated = mergeExerciseBank(migrated, defaults, generateId);
-    return migrated.map((e) => {
-      if (e.nameEn) return e;
-      const definition = defaults.find((d) => sameName(e.name, d.name));
-      return definition ? { ...e, nameEn: definition.nameEn } : e;
+    const enriched = exercises.map((e) => {
+      const definition = e.nameEn ? undefined : defaults.find((d) => sameName(e.name, d.name));
+      let next = definition ? { ...e, nameEn: definition.nameEn } : e;
+      if (next.equipment === undefined) {
+        const equipmentSource = definition || defaults.find((d) => sameName(next.name, d.name));
+        next = equipmentSource
+          ? { ...next, equipment: normalizeEquipment(equipmentSource.equipment) }
+          : next;
+      }
+      return next;
     });
+    let migrated = normalizeExercises(enriched);
+    if (wasLegacy) migrated = mergeExerciseBank(migrated, defaults, generateId);
+    return migrated;
   }
 
   function groupByCategory(exercises, lang = DEFAULT_LANGUAGE) {
@@ -671,11 +720,12 @@ const core = (() => {
     return ordered;
   }
 
-  function generateSessionExercises(exercises, count, styleId, random = Math.random) {
+  function generateSessionExercises(exercises, count, styleId, random = Math.random, available = []) {
     const style = SESSION_STYLES[styleId];
     if (!style) return [];
-    const pool = exercises.filter((e) => style.categories.includes(e.category));
-    const extras = exercises.filter((e) => !style.categories.includes(e.category));
+    const feasible = filterExercisesByEquipment(exercises, available);
+    const pool = feasible.filter((e) => style.categories.includes(e.category));
+    const extras = feasible.filter((e) => !style.categories.includes(e.category));
     const picked = [];
     const chosen = new Set();
     const groups = shuffle(
@@ -715,7 +765,12 @@ const core = (() => {
   function createExerciseBank(definitions, generateId) {
     return definitions.map((entry) => {
       const { name, nameEn, category } = typeof entry === 'string' ? { name: entry } : entry;
-      const exercise = { id: generateId(), name, category: category || UNCLASSIFIED_CATEGORY };
+      const exercise = {
+        id: generateId(),
+        name,
+        category: category || UNCLASSIFIED_CATEGORY,
+        equipment: normalizeEquipment(entry.equipment),
+      };
       if (nameEn) exercise.nameEn = nameEn;
       return exercise;
     });
@@ -727,7 +782,10 @@ const core = (() => {
     if (exercises.some((e) => [e.name, e.nameEn].some((n) => n && n.toLowerCase() === trimmed.toLowerCase()))) {
       return { exercises, error: 'DUPLICATE' };
     }
-    const next = [...exercises, { id: generateId(), name: trimmed, category: category || UNCLASSIFIED_CATEGORY }];
+    const next = [
+      ...exercises,
+      { id: generateId(), name: trimmed, category: category || UNCLASSIFIED_CATEGORY, equipment: [] },
+    ];
     next.sort((a, b) => exerciseLabel(a, lang).localeCompare(exerciseLabel(b, lang), lang));
     return { exercises: next, error: null };
   }
@@ -1192,6 +1250,7 @@ const core = (() => {
     styleLabel,
     EXERCISE_CATEGORIES,
     UNCLASSIFIED_CATEGORY,
+    EQUIPMENT_OPTIONS,
     DEFAULT_EXERCISES,
     SESSION_STYLES,
     GENERATOR_LIMITS,
@@ -1207,6 +1266,7 @@ const core = (() => {
     mergeExerciseBank,
     groupByCategory,
     filterExercises,
+    filterExercisesByEquipment,
     validateGeneratorParams,
     generateSessionExercises,
     orderSessionExercises,

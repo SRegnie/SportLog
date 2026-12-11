@@ -1,6 +1,7 @@
 const STORE_SESSIONS = 'sportlog.sessions';
 const STORE_EXERCISES = 'sportlog.exercises';
 const STORE_THEME = 'sportlog.theme';
+const STORE_EQUIPMENT = 'sportlog.equipment';
 
 const storage = core.createStorage(localStorage);
 let lang = core.loadLanguage(localStorage);
@@ -27,6 +28,50 @@ if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
 let exerciseGroupState = new Map();
 let currentTab = 'session';
 let generatedSession = null;
+
+const EQUIPMENT_IDS = new Set(core.EQUIPMENT_OPTIONS.map((option) => option.id));
+let selectedEquipment = storage.load(STORE_EQUIPMENT, []).filter((id) => EQUIPMENT_IDS.has(id));
+
+function canonicalEquipment(selection) {
+  return core.EQUIPMENT_OPTIONS.map((option) => option.id).filter((id) => selection.includes(id));
+}
+
+function equipmentLabel(option) {
+  return lang === 'en' ? option.labelEn : option.label;
+}
+
+function buildEquipmentSelect() {
+  const select = document.getElementById('g-equipment');
+  select.innerHTML = '';
+  const options = [...core.EQUIPMENT_OPTIONS].sort((a, b) =>
+    equipmentLabel(a).localeCompare(equipmentLabel(b), lang)
+  );
+  for (const option of options) {
+    const element = document.createElement('option');
+    element.value = option.id;
+    element.textContent = equipmentLabel(option);
+    element.selected = selectedEquipment.includes(option.id);
+    select.appendChild(element);
+  }
+}
+
+function readSelectedEquipment() {
+  const select = document.getElementById('g-equipment');
+  return canonicalEquipment([...select.selectedOptions].map((option) => option.value));
+}
+
+function equipmentSummaryText() {
+  if (selectedEquipment.length === 0) return t('form.equipmentNone');
+  const labels = core.EQUIPMENT_OPTIONS
+    .filter((option) => selectedEquipment.includes(option.id))
+    .map(equipmentLabel);
+  if (labels.length <= 2) return labels.join(', ');
+  return `${labels[0]}, ${labels[1]} +${labels.length - 2}`;
+}
+
+function updateEquipmentSummary() {
+  document.getElementById('g-eq-value').textContent = equipmentSummaryText();
+}
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -140,6 +185,7 @@ function readGeneratorParams() {
     rounds: document.getElementById('g-rounds')._getValue(),
     restBetweenRounds: document.getElementById('g-round-rest')._getValue(),
     style: document.getElementById('g-style').value,
+    equipment: [...selectedEquipment],
   };
 }
 
@@ -186,7 +232,7 @@ function generateSession(params) {
     showToast(t(`errors.${errors[0]}`) || t('toast.invalidForm'));
     return;
   }
-  const picked = core.generateSessionExercises(exercises, params.exerciseCount, params.style);
+  const picked = core.generateSessionExercises(exercises, params.exerciseCount, params.style, Math.random, params.equipment);
   if (picked.length === 0) {
     showToast(t('toast.emptyBank'));
     return;
@@ -1000,12 +1046,14 @@ function setLanguage(nextLang) {
   applyTranslations();
   populateCategorySelect(document.getElementById('f-ex-category'));
   populateStyleSelect();
+  buildEquipmentSelect();
   buildSteppers();
   if (generatedSession) renderGeneratedSession();
   renderSessions();
   renderExercises();
   renderTimer();
   syncLangPicker();
+  updateEquipmentSummary();
 }
 
 document.querySelectorAll('.lang-option').forEach((option) => {
@@ -1030,6 +1078,20 @@ populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
 buildThemeOptions();
 applyTheme(themeId);
+
+document.getElementById('g-equipment').addEventListener('change', () => {
+  selectedEquipment = readSelectedEquipment();
+  storage.save(STORE_EQUIPMENT, selectedEquipment);
+  updateEquipmentSummary();
+});
+
+document.addEventListener('click', (ev) => {
+  const picker = document.getElementById('g-eq-picker');
+  if (picker && picker.open && !picker.contains(ev.target)) picker.open = false;
+});
+
+buildEquipmentSelect();
+updateEquipmentSummary();
 
 buildSteppers();
 document.getElementById('g-style').value = 'full';

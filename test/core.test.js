@@ -249,6 +249,7 @@ describe('exercise bank', () => {
         name: core.DEFAULT_EXERCISES[0].name,
         nameEn: core.DEFAULT_EXERCISES[0].nameEn,
         category: core.DEFAULT_EXERCISES[0].category,
+        equipment: [],
       });
     });
 
@@ -384,7 +385,7 @@ describe('upgrading a legacy uncategorized bank', () => {
 
   it('leaves an already categorized bank untouched apart from normalization', () => {
     if (!core) return notImplemented();
-    const bank = [{ id: 'a', name: 'Pompes', category: 'Pectoraux' }];
+    const bank = [{ id: 'a', name: 'Pompes', category: 'Pectoraux', equipment: [] }];
     const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
     assert.deepEqual(result, bank);
   });
@@ -1759,3 +1760,178 @@ describe('automatic theme following the system', () => {
   });
 });
 
+
+describe('equipment options', () => {
+  it('exposes the fixed list of equipment options with unique ids and labels', () => {
+    if (!core) return notImplemented();
+    const ids = core.EQUIPMENT_OPTIONS.map((o) => o.id);
+    assert.ok(ids.length >= 14, 'expected at least 14 equipment options');
+    assert.equal(new Set(ids).size, ids.length);
+    for (const { id, label, labelEn } of core.EQUIPMENT_OPTIONS) {
+      assert.ok(id, 'missing id');
+      assert.ok(label, `missing label for ${id}`);
+      assert.ok(labelEn, `missing labelEn for ${id}`);
+    }
+  });
+
+  it('lists the options sorted alphabetically', () => {
+    if (!core) return notImplemented();
+    const labels = core.EQUIPMENT_OPTIONS.map((o) => o.label);
+    assert.deepEqual(labels, [...labels].sort((a, b) => a.localeCompare(b, 'fr')));
+  });
+});
+
+describe('equipment of the default bank', () => {
+  it('only tags default exercises with known equipment combinations', () => {
+    if (!core) return notImplemented();
+    const ids = new Set(core.EQUIPMENT_OPTIONS.map((o) => o.id));
+    for (const { name, equipment } of core.DEFAULT_EXERCISES) {
+      if (!equipment) continue;
+      assert.ok(Array.isArray(equipment) && equipment.length > 0, `empty equipment for ${name}`);
+      for (const combo of equipment) {
+        assert.ok(Array.isArray(combo) && combo.length > 0, `empty combo for ${name}`);
+        for (const id of combo) {
+          assert.ok(ids.has(id), `unknown equipment "${id}" for ${name}`);
+        }
+      }
+    }
+  });
+
+  it('keeps most default exercises doable with bodyweight only', () => {
+    if (!core) return notImplemented();
+    const tagged = core.DEFAULT_EXERCISES.filter((e) => e.equipment && e.equipment.length > 0);
+    assert.ok(tagged.length > 40, 'expected a substantial tagged share');
+    assert.ok(
+      core.DEFAULT_EXERCISES.length - tagged.length >= 60,
+      'expected at least 60 bodyweight exercises'
+    );
+  });
+
+  it('keeps the generator working with no equipment for every style', () => {
+    if (!core) return notImplemented();
+    let n = 0;
+    const bank = core.createExerciseBank(core.DEFAULT_EXERCISES, () => `id${++n}`);
+    for (const styleId of Object.keys(core.SESSION_STYLES)) {
+      const result = core.generateSessionExercises(bank, 8, styleId, () => 0.5, []);
+      assert.equal(result.length, 8, `style ${styleId} could not fill a session without equipment`);
+    }
+  });
+});
+
+describe('filtering exercises by equipment', () => {
+  const bank = [
+    { id: '1', name: 'Squats', category: 'Quadriceps', equipment: [] },
+    { id: '2', name: 'Pull-ups', category: 'Biceps', equipment: [['traction']] },
+    {
+      id: '3',
+      name: 'Squats avec poids / kettlebell',
+      category: 'Quadriceps',
+      equipment: [['halteres'], ['kettlebell']],
+    },
+    { id: '4', name: 'Développé couché', category: 'Épaules', equipment: [['barre', 'banc']] },
+    { id: '5', name: 'Exo maison', category: 'Non classé' },
+  ];
+
+  it('keeps bodyweight exercises when no equipment is available', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.filterExercisesByEquipment(bank, []).map((e) => e.id), ['1', '5']);
+  });
+
+  it('keeps a tagged exercise once its single item is available', () => {
+    if (!core) return notImplemented();
+    const result = core.filterExercisesByEquipment(bank, ['traction']);
+    assert.ok(result.some((e) => e.id === '2'));
+    assert.ok(!result.some((e) => e.id === '4'));
+  });
+
+  it('accepts an exercise when any of its combinations is covered', () => {
+    if (!core) return notImplemented();
+    assert.ok(core.filterExercisesByEquipment(bank, ['halteres']).some((e) => e.id === '3'));
+    assert.ok(core.filterExercisesByEquipment(bank, ['kettlebell']).some((e) => e.id === '3'));
+    assert.ok(!core.filterExercisesByEquipment(bank, ['barre']).some((e) => e.id === '3'));
+  });
+
+  it('requires every item of a multi-item combination', () => {
+    if (!core) return notImplemented();
+    assert.ok(!core.filterExercisesByEquipment(bank, ['barre']).some((e) => e.id === '4'));
+    assert.ok(!core.filterExercisesByEquipment(bank, ['banc']).some((e) => e.id === '4'));
+    assert.ok(core.filterExercisesByEquipment(bank, ['barre', 'banc']).some((e) => e.id === '4'));
+  });
+
+  it('does not mutate the bank', () => {
+    if (!core) return notImplemented();
+    core.filterExercisesByEquipment(bank, ['traction']);
+    assert.equal(bank.length, 5);
+  });
+});
+
+describe('generating a session with an equipment constraint', () => {
+  const bank = [
+    { id: 'p1', name: 'Pompes', category: 'Épaules' },
+    { id: 'c1', name: 'Curl biceps élastique', category: 'Biceps', equipment: [['elastique']] },
+    { id: 's1', name: 'Squats', category: 'Quadriceps' },
+    { id: 'f1', name: 'Planche', category: 'Abdominaux / sangle abdominale' },
+  ];
+
+  it('never picks exercises whose equipment is missing', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper', () => 0.5, []);
+    assert.ok(!result.some((e) => e.id === 'c1'));
+  });
+
+  it('picks equipment exercises once they are available', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 4, 'upper', () => 0.5, ['elastique']);
+    assert.ok(result.some((e) => e.id === 'c1'));
+  });
+
+  it('still completes the session when the equipment pool is big enough', () => {
+    if (!core) return notImplemented();
+    const result = core.generateSessionExercises(bank, 3, 'upper', () => 0.5, ['elastique']);
+    assert.equal(result.length, 3);
+    assert.equal(new Set(result.map((e) => e.id)).size, 3);
+  });
+});
+
+describe('migrating the exercise bank to equipment', () => {
+  const defaults = [
+    {
+      name: 'Pull-ups',
+      nameEn: 'Pull-ups',
+      category: 'Avant-bras / Poigne',
+      equipment: [['traction']],
+    },
+    { name: 'Planche', nameEn: 'Plank', category: 'Abdominaux / sangle abdominale' },
+  ];
+
+  it('fills the equipment of stored default exercises', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pull-ups', category: 'Avant-bras / Poigne' }];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.deepEqual(result[0].equipment, [['traction']]);
+  });
+
+  it('fills both the english name and the equipment of stored default exercises', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Pull-ups', category: 'Avant-bras / Poigne' }];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.equal(result[0].nameEn, 'Pull-ups');
+    assert.deepEqual(result[0].equipment, [['traction']]);
+  });
+
+  it('gives bodyweight equipment to stored exercises without a default', () => {
+    if (!core) return notImplemented();
+    const bank = [{ id: 'a', name: 'Exo maison', category: 'Non classé' }];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.deepEqual(result[0].equipment, []);
+  });
+
+  it('keeps the equipment already stored on an exercise', () => {
+    if (!core) return notImplemented();
+    const bank = [
+      { id: 'a', name: 'Pull-ups', category: 'Avant-bras / Poigne', equipment: [['halteres']] },
+    ];
+    const result = core.migrateExercises(bank, defaults, (i) => `n${i}`);
+    assert.deepEqual(result[0].equipment, [['halteres']]);
+  });
+});
