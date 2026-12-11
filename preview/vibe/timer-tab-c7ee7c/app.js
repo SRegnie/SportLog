@@ -696,6 +696,13 @@ function renderTimer() {
   document.getElementById('timer-interval-fields').classList.toggle('hidden', timerMode !== 'interval');
   run.classList.remove('hidden');
   run.classList.toggle('minimal', minimal);
+  run.classList.remove('phase-prepare', 'phase-work', 'phase-rest');
+  const phase = timerState && timerState.phase;
+  if (!idle && phase) {
+    run.classList.add(phase === core.TIMER_PHASES.REST || phase === core.TIMER_PHASES.ROUND_REST
+      ? 'phase-rest'
+      : `phase-${phase}`);
+  }
 
   if (timerMode === 'stopwatch') {
     displayEl.textContent = core.formatStopwatch(timerState ? core.timerElapsed(timerState, Date.now()) : 0);
