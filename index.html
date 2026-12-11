@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=32">
 
 
 </head>
@@ -30,36 +30,36 @@
   <main>
     <section id="tab-session" class="panel active">
       <form id="generator-form">
+        <div class="field">
+          <label for="g-style">Style de séance</label>
+          <select id="g-style" aria-label="Style de séance"></select>
+        </div>
+
         <div class="field-row">
+          <div class="field">
+            <label for="g-rounds">Nombre de tours</label>
+            <div class="stepper" id="g-rounds" role="group" aria-label="Nombre de tours"></div>
+          </div>
           <div class="field">
             <label for="g-count">Nombre d'exercices</label>
             <div class="stepper" id="g-count" role="group" aria-label="Nombre d'exercices"></div>
-          </div>
-          <div class="field">
-            <label for="g-work">Durée d'exercice (s)</label>
-            <div class="stepper" id="g-work" role="group" aria-label="Durée d'exercice en secondes"></div>
           </div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label for="g-rest">Repos (s)</label>
-            <div class="stepper" id="g-rest" role="group" aria-label="Repos entre exercices en secondes"></div>
+            <label for="g-work">Durée d'exercice (s)</label>
+            <div class="stepper" id="g-work" role="group" aria-label="Durée d'exercice en secondes"></div>
           </div>
           <div class="field">
-            <label for="g-rounds">Nombre de tours</label>
-            <div class="stepper" id="g-rounds" role="group" aria-label="Nombre de tours"></div>
+            <label for="g-rest">Repos (s)</label>
+            <div class="stepper" id="g-rest" role="group" aria-label="Repos en secondes"></div>
           </div>
         </div>
 
         <div class="field">
           <label for="g-round-rest">Repos entre les tours (s)</label>
           <div class="stepper" id="g-round-rest" role="group" aria-label="Repos entre les tours en secondes"></div>
-        </div>
-
-        <div class="field">
-          <label for="g-style">Style de séance</label>
-          <select id="g-style" aria-label="Style de séance"></select>
         </div>
 
         <button type="submit" class="btn primary">Crée ma séance</button>
@@ -130,7 +130,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="core.js?v=32"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
