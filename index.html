@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=36">
 
 
 </head>
@@ -23,6 +23,9 @@
       <option value="fr">Français</option>
       <option value="en">English</option>
     </select>
+    <button id="theme-button" class="theme-button" data-i18n-aria="aria.theme" aria-label="Choisir un thème" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    </button>
   </header>
 
   <nav class="tabs" role="tablist">
@@ -134,9 +137,19 @@
     </div>
   </div>
 
+  <div id="theme-overlay" class="overlay hidden">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="theme-sheet-title">
+      <div class="sheet-header">
+        <h2 id="theme-sheet-title" data-i18n="themeSheet.title">Thème</h2>
+        <button id="close-theme-sheet" class="btn small close" data-i18n-aria="sheet.close" aria-label="Fermer">✕</button>
+      </div>
+      <div id="theme-list" role="radiogroup" aria-label="Choix du thème"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="core.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

@@ -99,6 +99,8 @@ const core = (() => {
       'aria.rest': 'Repos en secondes',
       'aria.roundRest': 'Repos entre les tours en secondes',
       'aria.style': 'Style de séance',
+      'aria.theme': 'Choisir un thème',
+      'themeSheet.title': 'Thème',
     },
     en: {
       'app.subtitle': 'Circuit training',
@@ -175,6 +177,8 @@ const core = (() => {
       'aria.rest': 'Rest in seconds',
       'aria.roundRest': 'Rest between rounds in seconds',
       'aria.style': 'Workout style',
+      'aria.theme': 'Choose a theme',
+      'themeSheet.title': 'Theme',
     },
   };
 
@@ -688,6 +692,137 @@ const core = (() => {
     return exercises.map((e) => (e.id === id ? { ...e, category } : e));
   }
 
+  const THEMES = {
+    nuit: {
+      id: 'nuit',
+      label: 'Nuit',
+      themeColor: '#0f172a',
+      variables: {
+        '--bg': '#0f172a',
+        '--surface': '#1e293b',
+        '--surface-2': '#273449',
+        '--border': '#334155',
+        '--text': '#f1f5f9',
+        '--text-dim': '#94a3b8',
+        '--accent': '#22d3ee',
+        '--accent-dark': '#0891b2',
+        '--danger': '#f87171',
+        '--radius': '12px',
+        '--font': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      },
+    },
+    clair: {
+      id: 'clair',
+      label: 'Clair',
+      themeColor: '#f8fafc',
+      variables: {
+        '--bg': '#f8fafc',
+        '--surface': '#ffffff',
+        '--surface-2': '#e2e8f0',
+        '--border': '#cbd5e1',
+        '--text': '#0f172a',
+        '--text-dim': '#475569',
+        '--accent': '#0e7490',
+        '--accent-dark': '#155e75',
+        '--danger': '#dc2626',
+        '--radius': '12px',
+        '--font': 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      },
+    },
+    papier: {
+      id: 'papier',
+      label: 'Papier',
+      themeColor: '#f5efe4',
+      variables: {
+        '--bg': '#f5efe4',
+        '--surface': '#fdfbf6',
+        '--surface-2': '#e9e0cf',
+        '--border': '#d6c9ae',
+        '--text': '#3b2f24',
+        '--text-dim': '#6b5a48',
+        '--accent': '#a04806',
+        '--accent-dark': '#92400e',
+        '--danger': '#b91c1c',
+        '--radius': '6px',
+        '--font': 'Georgia, "Times New Roman", serif',
+      },
+    },
+    contraste: {
+      id: 'contraste',
+      label: 'Contraste',
+      themeColor: '#000000',
+      variables: {
+        '--bg': '#000000',
+        '--surface': '#111111',
+        '--surface-2': '#1f1f1f',
+        '--border': '#4a4a4a',
+        '--text': '#ffffff',
+        '--text-dim': '#c7c7c7',
+        '--accent': '#39ff14',
+        '--accent-dark': '#2ecc0f',
+        '--danger': '#ff6b6b',
+        '--radius': '2px',
+        '--font': 'Verdana, Geneva, Tahoma, sans-serif',
+      },
+    },
+    aurore: {
+      id: 'aurore',
+      label: 'Aurore',
+      themeColor: '#17122b',
+      variables: {
+        '--bg': '#17122b',
+        '--surface': '#241c42',
+        '--surface-2': '#2f2655',
+        '--border': '#443a6e',
+        '--text': '#f3f0ff',
+        '--text-dim': '#b3a9d9',
+        '--accent': '#c084fc',
+        '--accent-dark': '#a855f7',
+        '--danger': '#fb7185',
+        '--radius': '16px',
+        '--font': '"Trebuchet MS", "Segoe UI", Tahoma, sans-serif',
+      },
+    },
+  };
+
+  const DEFAULT_THEME_ID = 'nuit';
+
+  const AUTO_THEME = { id: 'auto', label: 'Auto' };
+
+  const AUTO_SCHEME_THEMES = {
+    light: 'clair',
+    dark: 'nuit',
+  };
+
+  function resolveTheme(id) {
+    return THEMES[id] || THEMES[DEFAULT_THEME_ID];
+  }
+
+  function resolveAutoTheme(scheme) {
+    return resolveTheme(AUTO_SCHEME_THEMES[scheme]);
+  }
+
+  function isKnownThemeId(id) {
+    return id === AUTO_THEME.id || Boolean(THEMES[id]);
+  }
+
+  function loadThemeId(storage, key) {
+    try {
+      const raw = storage.getItem(key);
+      if (raw === null) return DEFAULT_THEME_ID;
+      const id = JSON.parse(raw);
+      return isKnownThemeId(id) ? id : DEFAULT_THEME_ID;
+    } catch {
+      return DEFAULT_THEME_ID;
+    }
+  }
+
+  function saveThemeId(storage, key, id) {
+    if (!isKnownThemeId(id)) return false;
+    storage.setItem(key, JSON.stringify(id));
+    return true;
+  }
+
   const PULL_TO_REFRESH = {
     THRESHOLD: 70,
     MAX: 120,
@@ -784,6 +919,13 @@ const core = (() => {
     deleteExercise,
     formatRest,
     formatDate,
+    THEMES,
+    DEFAULT_THEME_ID,
+    AUTO_THEME,
+    resolveTheme,
+    resolveAutoTheme,
+    loadThemeId,
+    saveThemeId,
     resistedPull,
     shouldRefreshOnRelease,
     createStorage,

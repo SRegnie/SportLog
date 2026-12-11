@@ -883,6 +883,7 @@ describe('pull to refresh', () => {
   });
 });
 
+
 describe('language preference', () => {
   const fakeStorage = () => {
     const map = new Map();
@@ -1127,3 +1128,197 @@ describe('localized formatting', () => {
     assert.equal(core.formatRest(90), '1 min 30 s');
   });
 });
+
+
+
+describe('themes', () => {
+  const fakeStorage = () => {
+    const map = new Map();
+    return {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: (k) => map.delete(k),
+    };
+  };
+
+  const relativeLuminance = (hex) => {
+    const value = hex.replace('#', '');
+    const channels = [0, 2, 4]
+      .map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
+      .map((channel) => (channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)));
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+
+  const contrastRatio = (foreground, background) => {
+    const [lighter, darker] = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  };
+
+  const REQUIRED_VARIABLES = [
+    '--bg',
+    '--surface',
+    '--surface-2',
+    '--border',
+    '--text',
+    '--text-dim',
+    '--accent',
+    '--accent-dark',
+    '--danger',
+    '--radius',
+    '--font',
+  ];
+
+  it('offers exactly 5 themes, each with an id, a French label and a theme color', () => {
+    if (!core) return notImplemented();
+    const themes = Object.values(core.THEMES);
+    assert.equal(themes.length, 5);
+    for (const theme of themes) {
+      assert.equal(typeof theme.id, 'string');
+      assert.ok(theme.label.length > 0);
+      assert.ok(/^#[0-9a-f]{6}$/i.test(theme.themeColor));
+    }
+  });
+
+  it('keeps the current dark theme as the default on a fresh install', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.DEFAULT_THEME_ID, 'nuit');
+    assert.equal(core.resolveTheme('nuit').variables['--bg'], '#0f172a');
+  });
+
+  it('resolves each theme id to its own definition', () => {
+    if (!core) return notImplemented();
+    for (const [id, theme] of Object.entries(core.THEMES)) {
+      assert.equal(core.resolveTheme(id), theme);
+      assert.equal(core.resolveTheme(id).id, id);
+    }
+  });
+
+  it('falls back to the default theme for an unknown or missing id', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveTheme('inexistant'), core.THEMES[core.DEFAULT_THEME_ID]);
+    assert.equal(core.resolveTheme(undefined), core.THEMES[core.DEFAULT_THEME_ID]);
+    assert.equal(core.resolveTheme(null), core.THEMES[core.DEFAULT_THEME_ID]);
+  });
+
+  it('defines every required variable in every theme', () => {
+    if (!core) return notImplemented();
+    for (const theme of Object.values(core.THEMES)) {
+      for (const name of REQUIRED_VARIABLES) {
+        assert.ok(theme.variables[name], `${theme.id} is missing ${name}`);
+      }
+    }
+  });
+
+  it('gives every theme its own font stack and radius', () => {
+    if (!core) return notImplemented();
+    const fonts = new Set(Object.values(core.THEMES).map((t) => t.variables['--font']));
+    const radii = new Set(Object.values(core.THEMES).map((t) => t.variables['--radius']));
+    assert.ok(fonts.size >= 3, 'themes should not all share the same font');
+    assert.ok(radii.size >= 3, 'themes should not all share the same radius');
+  });
+
+  it('meets WCAG AA (4.5:1) for text and dim text on every background', () => {
+    if (!core) return notImplemented();
+    for (const theme of Object.values(core.THEMES)) {
+      const v = theme.variables;
+      for (const background of [v['--bg'], v['--surface'], v['--surface-2']]) {
+        assert.ok(contrastRatio(v['--text'], background) >= 4.5, `${theme.id}: text on ${background}`);
+        assert.ok(contrastRatio(v['--text-dim'], background) >= 4.5, `${theme.id}: dim text on ${background}`);
+      }
+    }
+  });
+
+  it('meets WCAG AA (4.5:1) for the accent as text and as primary button background', () => {
+    if (!core) return notImplemented();
+    for (const theme of Object.values(core.THEMES)) {
+      const v = theme.variables;
+      for (const background of [v['--bg'], v['--surface']]) {
+        assert.ok(contrastRatio(v['--accent'], background) >= 4.5, `${theme.id}: accent on ${background}`);
+      }
+      assert.ok(contrastRatio(v['--bg'], v['--accent']) >= 4.5, `${theme.id}: primary button text`);
+    }
+  });
+
+  it('meets WCAG AA (4.5:1) for the danger color on every background', () => {
+    if (!core) return notImplemented();
+    for (const theme of Object.values(core.THEMES)) {
+      const v = theme.variables;
+      for (const background of [v['--bg'], v['--surface']]) {
+        assert.ok(contrastRatio(v['--danger'], background) >= 4.5, `${theme.id}: danger on ${background}`);
+      }
+    }
+  });
+
+  it('loads the default theme id when nothing is stored', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.loadThemeId(fakeStorage(), 'sportlog.theme'), core.DEFAULT_THEME_ID);
+  });
+
+  it('loads the stored theme id', () => {
+    if (!core) return notImplemented();
+    const storage = fakeStorage();
+    storage.setItem('sportlog.theme', JSON.stringify('papier'));
+    assert.equal(core.loadThemeId(storage, 'sportlog.theme'), 'papier');
+  });
+
+  it('falls back to the default theme for an unknown or corrupted stored id', () => {
+    if (!core) return notImplemented();
+    const unknown = fakeStorage();
+    unknown.setItem('sportlog.theme', JSON.stringify('inexistant'));
+    assert.equal(core.loadThemeId(unknown, 'sportlog.theme'), core.DEFAULT_THEME_ID);
+    const corrupted = fakeStorage();
+    corrupted.setItem('sportlog.theme', 'not-json');
+    assert.equal(core.loadThemeId(corrupted, 'sportlog.theme'), core.DEFAULT_THEME_ID);
+  });
+
+  it('saves the theme id as JSON and reads it back', () => {
+    if (!core) return notImplemented();
+    const storage = fakeStorage();
+    core.saveThemeId(storage, 'sportlog.theme', 'aurore');
+    assert.equal(storage.getItem('sportlog.theme'), JSON.stringify('aurore'));
+    assert.equal(core.loadThemeId(storage, 'sportlog.theme'), 'aurore');
+  });
+
+  it('refuses to save an unknown theme id', () => {
+    if (!core) return notImplemented();
+    const storage = fakeStorage();
+    assert.equal(core.saveThemeId(storage, 'sportlog.theme', 'inexistant'), false);
+    assert.equal(storage.getItem('sportlog.theme'), null);
+  });
+});
+
+describe('automatic theme following the system', () => {
+  it('offers an Auto option alongside the 5 themes', () => {
+    if (!core) return notImplemented();
+    assert.deepEqual(core.AUTO_THEME, { id: 'auto', label: 'Auto' });
+    assert.ok(!Object.prototype.hasOwnProperty.call(core.THEMES, 'auto'));
+  });
+
+  it('maps the light system scheme to the Clair theme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('light'), core.THEMES.clair);
+  });
+
+  it('maps the dark system scheme to the Nuit theme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('dark'), core.THEMES.nuit);
+  });
+
+  it('falls back to the default theme for an unknown system scheme', () => {
+    if (!core) return notImplemented();
+    assert.equal(core.resolveAutoTheme('inconnu'), core.THEMES[core.DEFAULT_THEME_ID]);
+    assert.equal(core.resolveAutoTheme(undefined), core.THEMES[core.DEFAULT_THEME_ID]);
+  });
+
+  it('persists the auto choice like the other themes', () => {
+    if (!core) return notImplemented();
+    const map = new Map();
+    const storage = {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(k, String(v)),
+    };
+    assert.equal(core.saveThemeId(storage, 'sportlog.theme', 'auto'), true);
+    assert.equal(core.loadThemeId(storage, 'sportlog.theme'), 'auto');
+  });
+});
+
