@@ -509,99 +509,74 @@ function playFinishBell() {
   playBellStrike(ctx, at + 0.45, 0.85);
 }
 
-let shotNoise = null;
+let whistleNoise = null;
 
-function shotNoiseBuffer(ctx) {
-  if (shotNoise) return shotNoise;
+function whistleNoiseBuffer(ctx) {
+  if (whistleNoise) return whistleNoise;
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  shotNoise = buffer;
+  whistleNoise = buffer;
   return buffer;
 }
 
-function shotNoiseBurst(ctx, start, peak, decay, filterType, frequency, destination) {
-  const noise = ctx.createBufferSource();
-  noise.buffer = shotNoiseBuffer(ctx);
-  noise.loop = true;
-  const filter = ctx.createBiquadFilter();
-  filter.type = filterType;
-  filter.frequency.value = frequency;
-  const env = ctx.createGain();
-  env.gain.setValueAtTime(peak, start);
-  env.gain.exponentialRampToValueAtTime(0.0001, start + decay);
-  noise.connect(filter);
-  filter.connect(env);
-  env.connect(destination);
-  noise.start(start);
-  noise.stop(start + decay + 0.05);
-}
-
-let starterGunBuffer = null;
-
-function starterGunSample(ctx) {
-  if (starterGunBuffer !== null) return Promise.resolve(starterGunBuffer);
-  return fetch('audio/starter-gun.wav')
-    .then((response) => {
-      if (!response.ok) throw new Error('missing sample');
-      return response.arrayBuffer();
-    })
-    .then((data) => ctx.decodeAudioData(data))
-    .then((buffer) => {
-      starterGunBuffer = buffer;
-      return buffer;
-    })
-    .catch(() => {
-      starterGunBuffer = false;
-      return false;
-    });
-}
-
-function playStarterGun() {
+function playWhistle() {
   const ctx = audioContext();
   if (!ctx) return;
-  starterGunSample(ctx).then((buffer) => {
-    if (buffer) {
-      const shot = ctx.createBufferSource();
-      shot.buffer = buffer;
-      shot.connect(ctx.destination);
-      shot.start();
-      return;
-    }
-    playSynthStarterGun(ctx);
-  });
-}
-
-function playSynthStarterGun(ctx) {
   const at = ctx.currentTime;
+  const duration = 0.85;
 
   const master = ctx.createGain();
-  master.gain.value = 1;
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -10;
-  limiter.knee.value = 4;
-  limiter.ratio.value = 14;
-  limiter.attack.value = 0.001;
-  limiter.release.value = 0.12;
-  master.connect(limiter);
-  limiter.connect(ctx.destination);
+  master.gain.setValueAtTime(0.0001, at);
+  master.gain.exponentialRampToValueAtTime(0.5, at + 0.015);
+  master.gain.setValueAtTime(0.5, at + duration - 0.07);
+  master.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  master.connect(ctx.destination);
 
-  shotNoiseBurst(ctx, at, 0.9, 0.045, 'highpass', 3200, master);
-  shotNoiseBurst(ctx, at, 0.8, 0.09, 'bandpass', 5200, master);
-  shotNoiseBurst(ctx, at, 0.6, 0.15, 'lowpass', 2400, master);
-  shotNoiseBurst(ctx, at + 0.16, 0.18, 0.3, 'lowpass', 1200, master);
+  const trill = ctx.createOscillator();
+  trill.type = 'sine';
+  trill.frequency.value = 34;
+  const trillDepth = ctx.createGain();
+  trillDepth.gain.value = 0.18;
 
-  const boom = ctx.createOscillator();
-  boom.type = 'sine';
-  boom.frequency.setValueAtTime(160, at);
-  boom.frequency.exponentialRampToValueAtTime(45, at + 0.2);
-  const boomEnv = ctx.createGain();
-  boomEnv.gain.setValueAtTime(0.45, at);
-  boomEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
-  boom.connect(boomEnv);
-  boomEnv.connect(master);
-  boom.start(at);
-  boom.stop(at + 0.25);
+  const carrier = ctx.createOscillator();
+  carrier.type = 'square';
+  carrier.frequency.setValueAtTime(2300, at);
+  carrier.frequency.linearRampToValueAtTime(2500, at + duration);
+  const wobble = ctx.createGain();
+  wobble.gain.value = 140;
+  trill.connect(wobble);
+  wobble.connect(carrier.frequency);
+
+  const toneFilter = ctx.createBiquadFilter();
+  toneFilter.type = 'lowpass';
+  toneFilter.frequency.value = 6500;
+  const tone = ctx.createGain();
+  tone.gain.value = 0.22;
+  trillDepth.connect(tone.gain);
+  carrier.connect(toneFilter);
+  toneFilter.connect(tone);
+  tone.connect(master);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = whistleNoiseBuffer(ctx);
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 2500;
+  noiseFilter.Q.value = 1.2;
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.value = 0.1;
+  trillDepth.connect(noiseGain.gain);
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+
+  carrier.start(at);
+  carrier.stop(at + duration);
+  trill.start(at);
+  trill.stop(at + duration);
+  noise.start(at);
+  noise.stop(at + duration);
 }
 
 function playWoodBlock() {
@@ -655,7 +630,7 @@ function playTimerEvents(events, previousPhase, previousRemaining) {
     return;
   }
   if (events.includes('phaseEnd')) {
-    if (previousPhase === core.TIMER_PHASES.PREPARE) playStarterGun();
+    if (previousPhase === core.TIMER_PHASES.PREPARE) playWhistle();
     else playWoodBlock();
     if (navigator.vibrate) navigator.vibrate(150);
     flashTimerDisplay();
@@ -751,7 +726,7 @@ function handleTimerStart() {
       return;
     }
     timerState = core.startTimer(core.createTimer(config), now);
-    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playStarterGun();
+    if (timerState.phase === core.TIMER_PHASES.WORK || timerState.phase === core.TIMER_PHASES.COUNTDOWN) playWhistle();
     startTimerTicker();
   } else if (timerState.status === core.TIMER_STATUS.RUNNING) {
     timerState = core.pauseTimer(timerState, now);
