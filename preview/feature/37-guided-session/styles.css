@@ -971,3 +971,20 @@ h2 {
   border: 1px solid var(--border);
 }
 .recap-actions .btn.primary { flex: 1 0 100%; }
+
+
+/* Guided workout runner */
+.session-runner { text-align: center; padding: 1.25rem; }
+.session-runner h2 { margin: 0.5rem 0; color: var(--accent); }
+.runner-meta { color: var(--text-dim); margin: 0.5rem 0; }
+.runner-exercise { font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; }
+.runner-clock {
+  font-size: clamp(3rem, 15vw, 5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 1rem 0;
+}
+.session-runner[data-phase="rest"] .runner-clock,
+.session-runner[data-phase="roundRest"] .runner-clock { color: var(--accent); }
+.runner-clock.flash { color: var(--accent); }
+.runner-abandon { width: 100%; margin-top: 0.75rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); }

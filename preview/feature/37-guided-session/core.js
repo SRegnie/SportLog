@@ -55,6 +55,15 @@ const core = (() => {
       'recap.edit': 'Modifier',
       'recap.regenerate': 'Régénérer',
       'recap.log': 'Enregistrer comme réalisée',
+      'runner.start': 'Démarrer la séance',
+      'runner.exercise': 'Exercice {number}/{count}',
+      'runner.next': 'À suivre',
+      'runner.abandon': 'Abandonner',
+      'runner.confirm': 'Abandonner cette séance sans l’enregistrer ?',
+      'runner.done': 'Séance terminée',
+      'runner.history': 'Voir l’historique',
+      'runner.saveError': 'Enregistrement impossible. Réessayer.',
+      'runner.retry': 'Réessayer',
       'recap.back': 'Revenir aux réglages de la séance',
       'recap.retry': 'Générer une nouvelle séance',
       'recap.go': 'Go 💪',
@@ -180,6 +189,15 @@ const core = (() => {
       'recap.edit': 'Edit',
       'recap.regenerate': 'Regenerate',
       'recap.log': 'Log as completed',
+      'runner.start': 'Start workout',
+      'runner.exercise': 'Exercise {number}/{count}',
+      'runner.next': 'Up next',
+      'runner.abandon': 'Abandon workout',
+      'runner.confirm': 'Abandon this workout without logging it?',
+      'runner.done': 'Workout complete',
+      'runner.history': 'View history',
+      'runner.saveError': 'Unable to save. Try again.',
+      'runner.retry': 'Try again',
       'recap.back': 'Back to workout settings',
       'recap.retry': 'Generate a new workout',
       'recap.go': 'Go 💪',
@@ -1087,6 +1105,55 @@ const core = (() => {
     return state;
   }
 
+  function createSessionTimer(params, exercises) {
+    return {
+      ...createTimer({ mode: 'interval', work: params.workTime, rest: params.restTime,
+        roundRest: params.restBetweenRounds, rounds: params.rounds }),
+      mode: 'session',
+      exercises: [...exercises],
+      exerciseIndex: 0,
+    };
+  }
+
+  function nextSessionPhase(state) {
+    const { phase, round, exerciseIndex, exercises, rounds } = state;
+    if (phase === TIMER_PHASES.ROUND_REST) {
+      return { phase: TIMER_PHASES.WORK, round: round + 1, exerciseIndex: 0 };
+    }
+    if (phase === TIMER_PHASES.REST) {
+      return { phase: TIMER_PHASES.WORK, round, exerciseIndex: exerciseIndex + 1 };
+    }
+    if (exerciseIndex + 1 < exercises.length) {
+      return state.restTime > 0
+        ? { phase: TIMER_PHASES.REST, round, exerciseIndex }
+        : { phase: TIMER_PHASES.WORK, round, exerciseIndex: exerciseIndex + 1 };
+    }
+    if (round === rounds) return null;
+    return state.roundRestTime > 0
+      ? { phase: TIMER_PHASES.ROUND_REST, round, exerciseIndex }
+      : { phase: TIMER_PHASES.WORK, round: round + 1, exerciseIndex: 0 };
+  }
+
+  function abandonSessionTimer(state) {
+    return { ...state, status: 'abandoned', phase: null, remaining: 0, phaseEndAt: null };
+  }
+
+  function recordCompletedSession(sessions, state, id, date) {
+    if (state.mode !== 'session' || state.status !== TIMER_STATUS.FINISHED ||
+        sessions.some(session => session.id === id)) return sessions;
+    const summary = summarizeGeneratedSession({
+      rounds: state.rounds, workTime: state.workTime, restTime: state.restTime,
+      restBetweenRounds: state.roundRestTime,
+    }, state.exercises);
+    const payload = {
+      date, number: nextSessionNumber(sessions), rounds: state.rounds,
+      duration: Math.max(1, Math.ceil(summary.totalSeconds / 60)),
+      workTime: state.workTime, restTime: state.restTime,
+      exercises: state.exercises.map(exercise => exercise.id),
+    };
+    return validateSession(payload).length ? sessions : addSession(sessions, payload, id);
+  }
+
   function timerMainPhase(state) {
     return state.mode === 'countdown' ? TIMER_PHASES.COUNTDOWN : TIMER_PHASES.WORK;
   }
@@ -1114,6 +1181,7 @@ const core = (() => {
   }
 
   function timerNextPhase(state) {
+    if (state.mode === 'session') return nextSessionPhase(state);
     let next;
     if (state.mode === 'countdown') {
       next = state.phase === TIMER_PHASES.PREPARE
@@ -1195,8 +1263,7 @@ const core = (() => {
       }
       next = {
         ...next,
-        phase: advanced.phase,
-        round: advanced.round,
+        ...advanced,
         phaseEndAt: next.phaseEndAt + timerPhaseDuration(next, advanced.phase) * 1000,
       };
     }
@@ -1327,6 +1394,9 @@ const core = (() => {
     TIMER_STEPS,
     validateTimerConfig,
     createTimer,
+    createSessionTimer,
+    abandonSessionTimer,
+    recordCompletedSession,
     startTimer,
     pauseTimer,
     resumeTimer,

@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="stylesheet" href="styles.css?v=58">
 
 
 </head>
@@ -159,9 +159,20 @@
         <div class="recap-actions">
           <button id="gen-back" type="button" class="btn recap-secondary" data-i18n="recap.edit">Modifier</button>
           <button id="gen-retry" type="button" class="btn recap-secondary" data-i18n="recap.regenerate">Régénérer</button>
-          <button id="gen-go" type="button" class="btn primary" data-i18n="recap.log">Enregistrer comme réalisée</button>
+          <button id="gen-go" type="button" class="btn primary" data-i18n="runner.start">Démarrer la séance</button>
         </div>
       </div>
+      <section id="session-runner" class="card session-runner hidden" aria-labelledby="session-runner-phase">
+        <p id="session-runner-round" class="runner-meta"></p>
+        <h2 id="session-runner-phase" aria-live="polite"></h2>
+        <p id="session-runner-position" class="runner-meta"></p>
+        <p id="session-runner-exercise" class="runner-exercise"></p>
+        <div id="session-runner-clock" class="runner-clock" role="timer">00:00</div>
+        <p id="session-runner-next" class="runner-meta"></p>
+        <p id="session-runner-save-error" class="hidden" role="alert" data-i18n="runner.saveError">Enregistrement impossible. Réessayer.</p>
+        <button id="session-runner-control" type="button" class="btn primary" data-i18n="timer.pause">Pause</button>
+        <button id="session-runner-abandon" type="button" class="btn runner-abandon" data-i18n="runner.abandon">Abandonner</button>
+      </section>
     </section>
 
     <section id="tab-sessions" class="panel">
@@ -278,7 +289,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=57"></script>
-  <script src="app.js?v=57"></script>
+  <script src="core.js?v=58"></script>
+  <script src="app.js?v=58"></script>
 </body>
 </html>
