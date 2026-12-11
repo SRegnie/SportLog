@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="styles.css?v=56">
 
 
 </head>
@@ -147,19 +147,19 @@
             <span class="card-title" data-i18n="recap.title">Ta séance</span>
             <span class="card-date" id="gen-style-label"></span>
           </div>
-          <div class="card-stats" id="gen-recap"></div>
-          <div class="card-exercises">
-            <div id="gen-exercise-list"></div>
+          <div class="recap-duration">
+            <span data-i18n="recap.duration">Durée du circuit</span>
+            <strong id="gen-duration"></strong>
+            <small data-i18n="recap.durationNote">Hors échauffement et retour au calme</small>
           </div>
+          <dl class="recap-metrics" id="gen-recap"></dl>
+          <h3 class="recap-sequence-title" data-i18n="recap.sequence">Exercices dans l’ordre</h3>
+          <ol id="gen-exercise-list" class="recap-exercise-list"></ol>
         </article>
         <div class="recap-actions">
-          <button id="gen-back" class="btn icon" data-i18n-aria="recap.back" aria-label="Revenir aux réglages de la séance">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-          </button>
-          <button id="gen-retry" class="btn icon" data-i18n-aria="recap.retry" aria-label="Générer une nouvelle séance">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          </button>
-          <button id="gen-go" class="btn primary" data-i18n="recap.go">Go 💪</button>
+          <button id="gen-back" type="button" class="btn recap-secondary" data-i18n="recap.edit">Modifier</button>
+          <button id="gen-retry" type="button" class="btn recap-secondary" data-i18n="recap.regenerate">Régénérer</button>
+          <button id="gen-go" type="button" class="btn primary" data-i18n="recap.log">Enregistrer comme réalisée</button>
         </div>
       </div>
     </section>
@@ -278,7 +278,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=55"></script>
-  <script src="app.js?v=55"></script>
+  <script src="core.js?v=56"></script>
+  <script src="app.js?v=56"></script>
 </body>
 </html>
