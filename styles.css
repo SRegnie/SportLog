@@ -103,6 +103,18 @@ main {
 
 .card-date { color: var(--text-dim); font-size: 0.875rem; }
 
+.card-style {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .card-stats {
   display: flex;
   flex-wrap: wrap;
