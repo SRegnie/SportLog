@@ -40,9 +40,44 @@ function equipmentLabel(option) {
   return lang === 'en' ? option.labelEn : option.label;
 }
 
+const EQUIPMENT_PRESETS = {
+  none: [],
+  home: ['elastique', 'halteres', 'kettlebell', 'traction', 'banc', 'corde'],
+  gym: core.EQUIPMENT_OPTIONS.map((option) => option.id),
+};
+
+function matchingPreset(selection) {
+  for (const [id, preset] of Object.entries(EQUIPMENT_PRESETS)) {
+    if (preset.length === selection.length && preset.every((item) => selection.includes(item))) {
+      return id;
+    }
+  }
+  return null;
+}
+
+function applyEquipmentPreset(id) {
+  selectedEquipment = canonicalEquipment(EQUIPMENT_PRESETS[id] || []);
+  storage.save(STORE_EQUIPMENT, selectedEquipment);
+  buildEquipmentSelect();
+  updateEquipmentSummary();
+}
+
 function buildEquipmentSelect() {
   const list = document.getElementById('g-equipment');
   list.innerHTML = '';
+  const presets = document.createElement('div');
+  presets.className = 'equipment-presets';
+  const active = matchingPreset(selectedEquipment);
+  for (const id of Object.keys(EQUIPMENT_PRESETS)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn small ghost';
+    button.dataset.preset = id;
+    button.textContent = t(`form.equipmentPreset.${id}`);
+    button.setAttribute('aria-pressed', String(active === id));
+    presets.appendChild(button);
+  }
+  list.appendChild(presets);
   const options = [...core.EQUIPMENT_OPTIONS].sort((a, b) =>
     equipmentLabel(a).localeCompare(equipmentLabel(b), lang)
   );
@@ -59,11 +94,19 @@ function buildEquipmentSelect() {
       );
       storage.save(STORE_EQUIPMENT, selectedEquipment);
       updateEquipmentSummary();
+      syncEquipmentPresetState();
     });
     const text = document.createElement('span');
     text.textContent = equipmentLabel(option);
     row.append(input, text);
     list.appendChild(row);
+  }
+}
+
+function syncEquipmentPresetState() {
+  const active = matchingPreset(selectedEquipment);
+  for (const button of document.querySelectorAll('#g-equipment [data-preset]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === active));
   }
 }
 
@@ -1089,6 +1132,8 @@ applyTheme(themeId);
 document.addEventListener('click', (ev) => {
   const picker = document.getElementById('g-eq-picker');
   if (picker && picker.open && !picker.contains(ev.target)) picker.open = false;
+  const presetButton = ev.target.closest('#g-equipment [data-preset]');
+  if (presetButton) applyEquipmentPreset(presetButton.dataset.preset);
 });
 
 buildEquipmentSelect();
