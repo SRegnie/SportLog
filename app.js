@@ -1,5 +1,6 @@
 const STORE_SESSIONS = 'sportlog.sessions';
 const STORE_EXERCISES = 'sportlog.exercises';
+const STORE_THEME = 'sportlog.theme';
 
 const ERROR_MESSAGES = {
   MISSING_DATE: 'La date est requise',
@@ -394,6 +395,62 @@ function closeExerciseSheet() {
   document.getElementById('fab').classList.remove('hidden');
 }
 
+let themeId = core.loadThemeId(localStorage, STORE_THEME);
+
+function applyTheme(id) {
+  themeId = core.resolveTheme(id).id;
+  const theme = core.resolveTheme(themeId);
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(theme.variables)) {
+    root.style.setProperty(name, value);
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme.themeColor);
+  document.querySelectorAll('.theme-option').forEach((option) => {
+    option.setAttribute('aria-checked', String(option.dataset.theme === themeId));
+  });
+}
+
+function buildThemeOptions() {
+  const list = document.getElementById('theme-list');
+  list.innerHTML = '';
+  for (const theme of Object.values(core.THEMES)) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'theme-option';
+    option.dataset.theme = theme.id;
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', String(theme.id === themeId));
+    const label = document.createElement('span');
+    label.className = 'theme-label';
+    label.textContent = theme.label;
+    const swatches = document.createElement('span');
+    swatches.className = 'theme-swatch';
+    swatches.setAttribute('aria-hidden', 'true');
+    for (const name of ['--bg', '--surface', '--accent']) {
+      const dot = document.createElement('span');
+      dot.style.background = theme.variables[name];
+      swatches.appendChild(dot);
+    }
+    option.append(label, swatches);
+    option.addEventListener('click', () => {
+      if (theme.id !== themeId && core.saveThemeId(localStorage, STORE_THEME, theme.id)) {
+        applyTheme(theme.id);
+      }
+      closeThemeSheet();
+    });
+    list.appendChild(option);
+  }
+}
+
+function openThemeSheet() {
+  document.getElementById('theme-overlay').classList.remove('hidden');
+}
+
+function closeThemeSheet() {
+  document.getElementById('theme-overlay').classList.add('hidden');
+}
+
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     switchTab(tab.dataset.tab);
@@ -435,6 +492,12 @@ document.getElementById('exercise-form').addEventListener('submit', (ev) => {
 });
 
 document.getElementById('ex-search').addEventListener('input', renderExercises);
+
+document.getElementById('theme-button').addEventListener('click', openThemeSheet);
+document.getElementById('close-theme-sheet').addEventListener('click', closeThemeSheet);
+document.getElementById('theme-overlay').addEventListener('click', (ev) => {
+  if (ev.target === ev.currentTarget) closeThemeSheet();
+});
 
 document.getElementById('generator-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -505,6 +568,8 @@ if ('serviceWorker' in navigator) {
 
 populateCategorySelect(document.getElementById('f-ex-category'));
 populateStyleSelect();
+buildThemeOptions();
+applyTheme(themeId);
 
 buildStepper('g-count', core.GENERATOR_OPTIONS.exerciseCount, 8);
 buildStepper('g-work', core.GENERATOR_OPTIONS.workTime, 30);
