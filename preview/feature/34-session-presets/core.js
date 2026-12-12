@@ -31,6 +31,11 @@ const core = (() => {
       'tabs.exercises': 'Exercices',
       'tabs.sessions': 'Historique',
       'form.styleLabel': 'Objectif de séance',
+      'form.sessionPreset': 'Préréglages de séance',
+      'form.sessionPreset.custom': 'Personnalisé',
+      'form.sessionPreset.quick': 'Circuit express',
+      'form.sessionPreset.standard': 'Circuit complet',
+      'form.sessionPreset.core': 'Renforcement du tronc',
       'form.advanced': 'Réglages avancés',
       'form.equipment': 'Matériel',
       'form.equipmentNone': 'Aucun',
@@ -165,6 +170,11 @@ const core = (() => {
       'tabs.exercises': 'Exercises',
       'tabs.sessions': 'History',
       'form.styleLabel': 'Workout focus',
+      'form.sessionPreset': 'Workout presets',
+      'form.sessionPreset.custom': 'Custom',
+      'form.sessionPreset.quick': 'Quick circuit',
+      'form.sessionPreset.standard': 'Full circuit',
+      'form.sessionPreset.core': 'Core training',
       'form.advanced': 'Advanced settings',
       'form.equipment': 'Equipment',
       'form.equipmentNone': 'None',
@@ -431,6 +441,19 @@ const core = (() => {
       return [field, options];
     })
   );
+
+  const SESSION_PRESETS = {
+    quick: { exerciseCount: 6, workTime: 20, restTime: 10, rounds: 3, restBetweenRounds: 30, style: 'full', equipment: [] },
+    standard: { exerciseCount: 8, workTime: 25, restTime: 10, rounds: 4, restBetweenRounds: 60, style: 'full', equipment: [] },
+    core: { exerciseCount: 6, workTime: 30, restTime: 15, rounds: 3, restBetweenRounds: 45, style: 'core', equipment: [] },
+  };
+  const SESSION_PRESET_IDS = Object.freeze(Object.keys(SESSION_PRESETS));
+
+  function sessionPreset(id) {
+    if (!SESSION_PRESET_IDS.includes(id)) return null;
+    const preset = SESSION_PRESETS[id];
+    return { ...preset, equipment: [...preset.equipment] };
+  }
 
   const DEFAULT_EXERCISES = [
     { name: 'Bicycle crunches', nameEn: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
@@ -1361,6 +1384,8 @@ const core = (() => {
     SESSION_STYLES,
     GENERATOR_LIMITS,
     GENERATOR_OPTIONS,
+    SESSION_PRESET_IDS,
+    sessionPreset,
     validateSession,
     nextSessionNumber,
     addSession,
