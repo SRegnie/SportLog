@@ -22,7 +22,8 @@ function applyTranslations() {
 }
 const storedExercises = storage.load(STORE_EXERCISES, []);
 let sessions = storage.load(STORE_SESSIONS, []);
-let preparedSessions = storage.load(STORE_PREPARED, []);
+const storedPreparedSessions = storage.load(STORE_PREPARED, []);
+let preparedSessions = core.numberPreparedSessions(storedPreparedSessions);
 let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, uid);
 if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
   storage.save(STORE_EXERCISES, exercises);
@@ -370,6 +371,7 @@ function renderPreparedSessions() {
     const title = document.createElement('summary');
     const label = document.createElement('span');
     label.textContent = t('prepared.summary', {
+      number: item.number,
       style: core.styleLabel(item.params.style, lang),
       count: summary.exerciseCount,
       duration: core.formatRest(summary.totalSeconds),

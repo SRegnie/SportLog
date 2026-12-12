@@ -27,7 +27,7 @@ function renderSavedWorkout(lang) {
   const context = {
     core, lang, t: (key, vars) => core.translate(lang, key, vars),
     generatedSession: null, sessionTimer: null,
-    preparedSessions: [{ id: 'a', params: { style: 'full', rounds: 2, workTime: 30, restTime: 10, restBetweenRounds: 60 },
+    preparedSessions: [{ id: 'a', number: 7, params: { style: 'full', rounds: 2, workTime: 30, restTime: 10, restBetweenRounds: 60 },
       exercises: [{ name: 'Squat', id: 's' }, { name: 'Planche', nameEn: 'Plank', id: 'p' }] }],
     document: {
       getElementById: id => id === 'prepared-list' ? list : section,
@@ -48,7 +48,8 @@ describe('compact saved workout list (#38)', () => {
     assert.equal(card.tagName, 'details');
     assert.notEqual(card.open, true);
     assert.equal(card.children[0].tagName, 'summary');
-    assert.match(card.children[0].textContent || card.children[0].children.map(c => c.textContent).join(' '), /2/);
+    assert.match(card.children[0].children.map(c => c.textContent).join(' '), /^#7 · /);
+    assert.match(card.children[0].children.map(c => c.textContent).join(' '), /2 ex\./);
     const buttons = card.children.slice(1).flatMap(c => c.children).filter(c => c.tagName === 'button');
     assert.equal(buttons.length, 2);
     assert.equal(card.children[0].children.some(c => c.tagName === 'button'), false);
