@@ -1,0 +1,42 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const core = require('../core.js');
+
+function renderHistory(lang) {
+  const list = { children: [], appendChild(card) { this.children.push(card); } };
+  const empty = { classList: { toggle() {} } };
+  const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+  const start = source.indexOf('function renderSessions() {');
+  const end = source.indexOf('\nfunction buildGroup(', start);
+  const sessions = [
+    { id: 'a', number: 28, date: '2026-12-12', rounds: 4, duration: 24, workTime: 30, restTime: 15, exercises: ['a'], source: { type: 'saved', id: 'template', number: 14 } },
+    { id: 'b', number: 27, date: '2026-12-11', rounds: 3, duration: 18, workTime: 30, restTime: 10, exercises: ['a'], source: { type: 'random' } },
+  ];
+  vm.runInNewContext(source.slice(start, end) + '\nrenderSessions();', {
+    core, lang, sessions, t: (key, vars) => core.translate(lang, key, vars),
+    exerciseName: () => 'Squat',
+    document: { getElementById: id => id === 'sessions-list' ? list : empty, createElement: () => ({}) }
+  });
+  return list.children.map(card => card.innerHTML);
+}
+
+describe('history date-first layout (#38)', () => {
+  for (const lang of ['fr', 'en']) {
+    it('Given saved and random workouts in ' + lang + ', when history is rendered, then date is the heading and only the number is on the right', () => {
+      const cards = renderHistory(lang);
+      for (const [index, number] of [28, 27].entries()) {
+        const date = core.formatDate(index === 0 ? '2026-12-12' : '2026-12-11', lang);
+        const header = cards[index].match(/<div class="card-header">([\s\S]*?)<\/div>/)[1];
+        assert.match(header, /<h3 class="card-title">/);
+        assert.ok(header.includes('>' + date + '</h3>'));
+        assert.match(header, new RegExp('<span[^>]*>#' + number + '</span>'));
+        assert.ok(header.indexOf(date) < header.indexOf('#' + number));
+      }
+      assert.ok(cards[0].includes(core.sessionSourceLabel({ source: { type: 'saved', number: 14 } }, lang)));
+      assert.ok(cards[1].includes(core.sessionSourceLabel({ source: { type: 'random' } }, lang)));
+    });
+  }
+});
