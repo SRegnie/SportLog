@@ -359,23 +359,64 @@ function saveGeneratedForLater() {
   showToast(t('prepared.saved'));
 }
 
+function addCircuitSettings(detail, params, refresh) {
+  const fields = { rounds: 'form.rounds', workTime: 'form.work', restTime: 'form.rest', restBetweenRounds: 'form.roundRest' };
+  const settings = document.createElement('div');
+  settings.className = 'circuit-settings';
+  for (const [field, key] of Object.entries(fields)) {
+    const label = document.createElement('label');
+    label.textContent = t(key);
+    const select = document.createElement('select');
+    for (const value of core.GENERATOR_OPTIONS[field]) {
+      select.add(new Option(String(value), String(value)));
+    }
+    select.value = String(params[field]);
+    select.addEventListener('change', () => {
+      params[field] = Number(select.value);
+      refresh();
+    });
+    label.append(select);
+    settings.append(label);
+  }
+  detail.append(settings);
+}
+
 function renderPreparedSessions() {
   const section = document.getElementById('prepared-section');
   const list = document.getElementById('prepared-list');
-  section.classList.toggle('hidden', !preparedSessions.length || !!generatedSession || !!sessionTimer);
+  section.classList.toggle('hidden', !!generatedSession || !!sessionTimer);
   list.replaceChildren();
-  for (const item of preparedSessions) {
-    const summary = core.summarizeGeneratedSession(item.params, item.exercises);
+  const presets = core.hiitPresets();
+  for (const item of [...presets, ...preparedSessions]) {
+    const preset = presets.includes(item);
     const card = document.createElement('details');
     card.className = 'card saved-workout';
     const title = document.createElement('summary');
     const label = document.createElement('span');
-    label.textContent = t('prepared.summary', {
-      number: item.number,
-      style: core.styleLabel(item.params.style, lang),
-      count: summary.exerciseCount,
-      duration: core.formatRest(summary.totalSeconds),
-    });
+    const refresh = () => {
+      const summary = core.summarizeGeneratedSession(item.params, item.exercises);
+      label.textContent = t('prepared.summary', {
+        number: item.number,
+        style: core.styleLabel(item.params.style, lang),
+        count: summary.exerciseCount,
+        duration: core.formatRest(summary.totalSeconds),
+      });
+      if (preset) label.textContent = 'HIIT ' + label.textContent;
+    };
+    if (item.video) {
+      label.textContent = t('prepared.hiit', { number: item.number }) + ' · ' + t('prepared.video');
+      title.append(label);
+      const link = document.createElement('a');
+      link.className = 'btn recap-secondary';
+      link.href = item.video;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'YouTube · ' + t('prepared.video');
+      card.append(title, link);
+      list.append(card);
+      continue;
+    }
+    refresh();
     title.append(label);
     const detail = document.createElement('div');
     detail.className = 'saved-workout-detail';
@@ -393,24 +434,29 @@ function renderPreparedSessions() {
     open.textContent = t('prepared.open');
     open.addEventListener('click', () => {
       if (sessionTimer) return;
-      const restored = core.restorePreparedSession(preparedSessions, item.id);
+      const restored = core.restorePreparedSession(preset ? presets : preparedSessions, item.id);
       if (!restored) return;
-      applyGeneratorParams(restored.params);
+      if (preset) restored.params.equipment = [...selectedEquipment];
+      else applyGeneratorParams(restored.params);
       generatedSession = restored;
       renderGeneratedSession();
       document.getElementById('gen-go').focus();
     });
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'btn recap-secondary';
-    remove.textContent = t('prepared.remove');
-    remove.addEventListener('click', () => {
-      if (!persistPreparedSessions(core.removePreparedSession(preparedSessions, item.id))) return;
-      renderPreparedSessions();
-      (list.querySelector('summary') || document.getElementById('g-style')).focus();
-    });
-    actions.append(open, remove);
+    actions.append(open);
+    if (!preset) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn recap-secondary';
+      remove.textContent = t('prepared.remove');
+      remove.addEventListener('click', () => {
+        if (!persistPreparedSessions(core.removePreparedSession(preparedSessions, item.id))) return;
+        renderPreparedSessions();
+        (list.querySelector('summary') || document.getElementById('g-style')).focus();
+      });
+      actions.append(remove);
+    }
     detail.append(sequence);
+    if (preset) addCircuitSettings(detail, item.params, refresh);
     card.append(title, detail, actions);
     list.appendChild(card);
   }
