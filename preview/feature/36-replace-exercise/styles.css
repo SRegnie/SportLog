@@ -562,15 +562,56 @@ h2 {
 }
 
 .generated-exercise {
-  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0;
+  padding: 0.125rem 0;
   min-height: 2.75rem;
 }
 
-.generated-exercise select { appearance: auto; min-width: 0; flex-basis: 100%; }
+.replace-action {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#replacement-dialog {
+  margin: auto;
+  width: min(28rem, 92vw);
+  max-height: 80dvh;
+  padding: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#replacement-dialog[open] { display: flex; flex-direction: column; }
+#replacement-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+#replacement-title { font-size: 1.1rem; overflow-wrap: anywhere; }
+#replacement-options { overflow-y: auto; overscroll-behavior: contain; }
+#replacement-options button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.replace-action:hover, #replacement-options button:hover { background: var(--surface-2); }
 
 .generated-exercise + .generated-exercise {
   border-top: 1px solid var(--border);
@@ -964,8 +1005,10 @@ h2 {
   text-transform: uppercase;
 }
 .recap-exercise-list { margin: 0; padding: 0; list-style: none; }
-.recap-exercise-list .ex-name { min-width: 0; overflow-wrap: anywhere; }
-.recap-exercise-list .ex-category { white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.recap-exercise-list .ex-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .recap-exercise-list .ex-category { display: none; }
+}
 .recap-actions { flex-wrap: wrap; }
 .recap-actions .recap-secondary {
   flex: 1 1 40%;
