@@ -597,6 +597,24 @@ h2 {
 #replacement-dialog::backdrop { background: rgb(0 0 0 / 60%); }
 #replacement-title { font-size: 1.1rem; overflow-wrap: anywhere; }
 #replacement-options { overflow-y: auto; overscroll-behavior: contain; }
+#replacement-options h3 {
+  margin: 0 0 0.375rem;
+  font-size: 1rem;
+}
+
+#replacement-options h3:not(:first-child) {
+  margin-top: 1.25rem;
+}
+
+#replacement-options p {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 #replacement-options button {
   display: block;
   width: 100%;
