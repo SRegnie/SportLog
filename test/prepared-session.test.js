@@ -24,7 +24,7 @@ describe('saved workouts (#38)', () => {
     const workout = prepared();
     const saved = JSON.parse(JSON.stringify(core.savePreparedSession([], workout, 'draft-1')));
     const restored = core.restorePreparedSession(saved, 'draft-1');
-    assert.deepEqual(restored, workout);
+    assert.deepEqual(restored, { ...workout, source: { type: 'saved', id: 'draft-1', number: 1 } });
     const timer = core.createSessionTimer(restored.params, restored.exercises);
     assert.deepEqual(timer.exercises.map(ex => ex.id), ['a', 'b']);
     assert.equal(timer.rounds, 2);
