@@ -55,3 +55,15 @@ describe('compact saved workout list (#38)', () => {
     assert.equal(card.children[0].children.some(c => c.tagName === 'button'), false);
   });
 });
+
+describe('saved workout exercise sequence (#38)', () => {
+  for (const [lang, names] of [['fr', ['Squat', 'Planche']], ['en', ['Squat', 'Plank']]]) {
+    it('Given a saved workout in ' + lang + ', when rendered, then exercises form an ordered list in their original sequence', () => {
+      const card = renderSavedWorkout(lang);
+      const sequence = card.children[1].children[0];
+      assert.equal(sequence.tagName, 'ol');
+      assert.deepEqual(sequence.children.map(item => item.tagName), ['li', 'li']);
+      assert.deepEqual(sequence.children.map(item => item.textContent), names);
+    });
+  }
+});
