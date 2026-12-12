@@ -60,6 +60,13 @@ const core = (() => {
       'recap.edit': 'Modifier',
       'recap.replace': 'Remplacer',
       'recap.regenerate': 'Régénérer',
+      'prepared.save': 'Enregistrer pour plus tard',
+      'prepared.title': 'Séances enregistrées',
+      'prepared.summary': '#{number} · {style} · {count} ex. · {duration}',
+      'prepared.open': 'Reprendre la séance',
+      'prepared.remove': 'Retirer la séance préparée',
+      'prepared.saved': 'Séance préparée enregistrée',
+      'prepared.error': 'Enregistrement impossible. Réessayer.',
       'recap.log': 'Enregistrer comme réalisée',
       'runner.start': 'Démarrer la séance',
       'runner.exercise': 'Exercice {number}/{count}',
@@ -81,6 +88,8 @@ const core = (() => {
       'stats.restRounds': 'repos tours',
       'sessions.empty': 'Aucune séance enregistrée.',
       'sessions.title': 'Séance #{number}',
+      'sessions.sourceSaved': 'Séance #{number}',
+      'sessions.sourceRandom': 'Aléatoire',
       'sessions.exerciseDeleted': '(supprimé)',
       'sessions.delete': 'Supprimer',
       'sessions.confirmDelete': 'Supprimer cette séance ?',
@@ -200,6 +209,13 @@ const core = (() => {
       'recap.edit': 'Edit',
       'recap.replace': 'Replace',
       'recap.regenerate': 'Regenerate',
+      'prepared.save': 'Save for later',
+      'prepared.title': 'Saved workouts',
+      'prepared.summary': '#{number} · {style} · {count} ex. · {duration}',
+      'prepared.open': 'Resume workout',
+      'prepared.remove': 'Remove prepared workout',
+      'prepared.saved': 'Prepared workout saved',
+      'prepared.error': 'Unable to save. Try again.',
       'recap.log': 'Log as completed',
       'runner.start': 'Start workout',
       'runner.exercise': 'Exercise {number}/{count}',
@@ -221,6 +237,8 @@ const core = (() => {
       'stats.restRounds': 'rest between rounds',
       'sessions.empty': 'No workouts logged yet.',
       'sessions.title': 'Workout #{number}',
+      'sessions.sourceSaved': 'Workout #{number}',
+      'sessions.sourceRandom': 'Random',
       'sessions.exerciseDeleted': '(deleted)',
       'sessions.delete': 'Delete',
       'sessions.confirmDelete': 'Delete this workout?',
@@ -841,6 +859,33 @@ const core = (() => {
     return { ...session, exercises };
   }
 
+  function copyPreparedSession({ params, exercises }) {
+    return JSON.parse(JSON.stringify({ params, exercises }));
+  }
+
+  function numberPreparedSessions(saved) {
+    let next = nextSessionNumber(saved.filter(item => Number.isSafeInteger(item.number) && item.number > 0));
+    return saved.map(item => Number.isSafeInteger(item.number) && item.number > 0
+      ? item
+      : { ...item, number: next++ });
+  }
+
+  function savePreparedSession(saved, session, id, history = []) {
+    const numbered = numberPreparedSessions(saved);
+    const usedNumbers = history.filter(entry => entry.source?.type === 'saved' &&
+      Number.isSafeInteger(entry.source.number)).map(entry => entry.source);
+    return [...numbered, { id, number: nextSessionNumber([...numbered, ...usedNumbers]), ...copyPreparedSession(session) }];
+  }
+
+  function restorePreparedSession(saved, id) {
+    const session = numberPreparedSessions(saved).find(item => item.id === id);
+    return session ? { ...copyPreparedSession(session), source: { type: 'saved', id: session.id, number: session.number } } : null;
+  }
+
+  function removePreparedSession(saved, id) {
+    return numberPreparedSessions(saved).filter(item => item.id !== id);
+  }
+
   function summarizeGeneratedSession(params, exercises) {
     const { rounds, workTime, restTime, restBetweenRounds } = params;
     const exerciseCount = exercises.length;
@@ -1145,11 +1190,12 @@ const core = (() => {
     return state;
   }
 
-  function createSessionTimer(params, exercises) {
+  function createSessionTimer(params, exercises, source = { type: 'random' }) {
     return {
       ...createTimer({ mode: 'interval', work: params.workTime, rest: params.restTime,
         roundRest: params.restBetweenRounds, rounds: params.rounds }),
       mode: 'session',
+      source: { ...source },
       exercises: [...exercises],
       exerciseIndex: 0,
     };
@@ -1190,8 +1236,17 @@ const core = (() => {
       duration: Math.max(1, Math.ceil(summary.totalSeconds / 60)),
       workTime: state.workTime, restTime: state.restTime,
       exercises: state.exercises.map(exercise => exercise.id),
+      source: { ...(state.source || { type: 'random' }) },
     };
     return validateSession(payload).length ? sessions : addSession(sessions, payload, id);
+  }
+
+  function sessionSourceLabel(session, lang) {
+    const source = session.source;
+    if (source?.type === 'saved' && Number.isSafeInteger(source.number) && source.number > 0) {
+      return translate(lang, 'sessions.sourceSaved', { number: source.number });
+    }
+    return source?.type === 'random' ? translate(lang, 'sessions.sourceRandom') : '';
   }
 
   function timerMainPhase(state) {
@@ -1421,6 +1476,10 @@ const core = (() => {
     replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
+    numberPreparedSessions,
+    savePreparedSession,
+    restorePreparedSession,
+    removePreparedSession,
     summarizeGeneratedSession,
     estimateSessionDuration,
     createExerciseBank,
@@ -1441,6 +1500,7 @@ const core = (() => {
     createSessionTimer,
     abandonSessionTimer,
     recordCompletedSession,
+    sessionSourceLabel,
     startTimer,
     pauseTimer,
     resumeTimer,
