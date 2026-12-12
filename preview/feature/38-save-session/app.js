@@ -1,4 +1,5 @@
 const STORE_SESSIONS = 'sportlog.sessions';
+const STORE_PREPARED = 'sportlog.preparedSessions';
 const STORE_EXERCISES = 'sportlog.exercises';
 const STORE_THEME = 'sportlog.theme';
 const STORE_EQUIPMENT = 'sportlog.equipment';
@@ -21,6 +22,7 @@ function applyTranslations() {
 }
 const storedExercises = storage.load(STORE_EXERCISES, []);
 let sessions = storage.load(STORE_SESSIONS, []);
+let preparedSessions = storage.load(STORE_PREPARED, []);
 let exercises = core.migrateExercises(storedExercises, core.DEFAULT_EXERCISES, uid);
 if (JSON.stringify(exercises) !== JSON.stringify(storedExercises)) {
   storage.save(STORE_EXERCISES, exercises);
@@ -258,6 +260,10 @@ function syncSessionPreset() {
 function applySessionPreset(id) {
   const params = core.sessionPreset(id);
   if (!params) return;
+  applyGeneratorParams(params);
+}
+
+function applyGeneratorParams(params) {
   const fields = ['exerciseCount', 'workTime', 'restTime', 'rounds', 'restBetweenRounds'];
   STEPPER_FIELDS.forEach(([elementId, options], index) => {
     buildStepper(elementId, options, params[fields[index]]);
@@ -275,6 +281,7 @@ function renderGeneratedSession(focusIndex) {
   const alternatives = core.exerciseAlternatives(generatedSession, exercises)
     .map(exercise => ({ id: exercise.id, label: core.exerciseLabel(exercise, lang) }))
     .sort((a, b) => a.label.localeCompare(b.label, lang));
+  document.getElementById('prepared-section').classList.add('hidden');
   document.getElementById('generator-form').classList.add('hidden');
   document.getElementById('generator-result').classList.remove('hidden');
   document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
@@ -332,10 +339,74 @@ function showReplacements(index, title, alternatives) {
   options.scrollTop = 0;
 }
 
+function persistPreparedSessions(updated) {
+  try {
+    storage.save(STORE_PREPARED, updated);
+  } catch {
+    showToast(t('prepared.error'));
+    return false;
+  }
+  preparedSessions = updated;
+  return true;
+}
+
+function saveGeneratedForLater() {
+  if (!generatedSession || sessionTimer) return;
+  if (!persistPreparedSessions(core.savePreparedSession(preparedSessions, generatedSession, uid()))) return;
+  resetGeneratorView();
+  document.querySelector('#prepared-list button')?.focus();
+  showToast(t('prepared.saved'));
+}
+
+function renderPreparedSessions() {
+  const section = document.getElementById('prepared-section');
+  const list = document.getElementById('prepared-list');
+  section.classList.toggle('hidden', !preparedSessions.length || !!generatedSession || !!sessionTimer);
+  list.replaceChildren();
+  for (const item of preparedSessions) {
+    const summary = core.summarizeGeneratedSession(item.params, item.exercises);
+    const card = document.createElement('article');
+    card.className = 'card';
+    const title = document.createElement('h3');
+    title.textContent = core.styleLabel(item.params.style, lang) + ' · ' + core.formatRest(summary.totalSeconds);
+    const sequence = document.createElement('p');
+    sequence.textContent = item.exercises.map(ex => core.exerciseLabel(ex, lang)).join(' · ');
+    const actions = document.createElement('div');
+    actions.className = 'recap-actions';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'btn recap-secondary';
+    open.textContent = t('prepared.open');
+    open.addEventListener('click', () => {
+      if (sessionTimer) return;
+      const restored = core.restorePreparedSession(preparedSessions, item.id);
+      if (!restored) return;
+      document.getElementById('g-session-preset').value = '';
+      applyGeneratorParams(restored.params);
+      generatedSession = restored;
+      renderGeneratedSession();
+      document.getElementById('gen-go').focus();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn recap-secondary';
+    remove.textContent = t('prepared.remove');
+    remove.addEventListener('click', () => {
+      if (!persistPreparedSessions(core.removePreparedSession(preparedSessions, item.id))) return;
+      renderPreparedSessions();
+      (list.querySelector('button') || document.getElementById('g-session-preset')).focus();
+    });
+    actions.append(open, remove);
+    card.append(title, sequence, actions);
+    list.appendChild(card);
+  }
+}
+
 function resetGeneratorView() {
   generatedSession = null;
   document.getElementById('generator-form').classList.remove('hidden');
   document.getElementById('generator-result').classList.add('hidden');
+  renderPreparedSessions();
 }
 
 function generateSession(params) {
@@ -1161,6 +1232,7 @@ document.getElementById('gen-retry').addEventListener('click', () => {
   if (generatedSession) generateSession(generatedSession.params);
 });
 
+document.getElementById('gen-save').addEventListener('click', saveGeneratedForLater);
 document.getElementById('gen-go').addEventListener('click', startGeneratedSession);
 document.getElementById('session-runner-control').addEventListener('click', controlSessionRunner);
 document.getElementById('session-runner-abandon').addEventListener('click', abandonGeneratedSession);
@@ -1270,6 +1342,7 @@ function setLanguage(nextLang) {
   if (sessionTimer) renderSessionRunner();
   else if (generatedSession) renderGeneratedSession();
   renderSessions();
+  renderPreparedSessions();
   renderExercises();
   renderTimer();
   syncLangPicker();
@@ -1320,3 +1393,5 @@ if (exercises.length === 0 && !storage.has(STORE_EXERCISES)) {
 }
 
 renderSessions();
+
+renderPreparedSessions();

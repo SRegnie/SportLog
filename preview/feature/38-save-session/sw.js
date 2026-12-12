@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sportlog-v61';
+const CACHE_NAME = 'sportlog-v62';
 const ASSETS = ['./', './index.html', './styles.css?v=61', './core.js?v=61', './app.js?v=61', './manifest.webmanifest', './icons/icon.svg', './icons/icon-maskable.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {

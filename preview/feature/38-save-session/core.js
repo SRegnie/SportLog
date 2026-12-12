@@ -60,6 +60,12 @@ const core = (() => {
       'recap.edit': 'Modifier',
       'recap.replace': 'Remplacer',
       'recap.regenerate': 'Régénérer',
+      'prepared.save': 'Enregistrer pour plus tard',
+      'prepared.title': 'Séances préparées',
+      'prepared.open': 'Reprendre la séance',
+      'prepared.remove': 'Retirer la séance préparée',
+      'prepared.saved': 'Séance préparée enregistrée',
+      'prepared.error': 'Enregistrement impossible. Réessayer.',
       'recap.log': 'Enregistrer comme réalisée',
       'runner.start': 'Démarrer la séance',
       'runner.exercise': 'Exercice {number}/{count}',
@@ -200,6 +206,12 @@ const core = (() => {
       'recap.edit': 'Edit',
       'recap.replace': 'Replace',
       'recap.regenerate': 'Regenerate',
+      'prepared.save': 'Save for later',
+      'prepared.title': 'Prepared workouts',
+      'prepared.open': 'Resume workout',
+      'prepared.remove': 'Remove prepared workout',
+      'prepared.saved': 'Prepared workout saved',
+      'prepared.error': 'Unable to save. Try again.',
       'recap.log': 'Log as completed',
       'runner.start': 'Start workout',
       'runner.exercise': 'Exercise {number}/{count}',
@@ -841,6 +853,23 @@ const core = (() => {
     return { ...session, exercises };
   }
 
+  function copyPreparedSession({ params, exercises }) {
+    return JSON.parse(JSON.stringify({ params, exercises }));
+  }
+
+  function savePreparedSession(saved, session, id) {
+    return [...saved, { id, ...copyPreparedSession(session) }];
+  }
+
+  function restorePreparedSession(saved, id) {
+    const session = saved.find(item => item.id === id);
+    return session ? copyPreparedSession(session) : null;
+  }
+
+  function removePreparedSession(saved, id) {
+    return saved.filter(item => item.id !== id);
+  }
+
   function summarizeGeneratedSession(params, exercises) {
     const { rounds, workTime, restTime, restBetweenRounds } = params;
     const exerciseCount = exercises.length;
@@ -1421,6 +1450,9 @@ const core = (() => {
     replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
+    savePreparedSession,
+    restorePreparedSession,
+    removePreparedSession,
     summarizeGeneratedSession,
     estimateSessionDuration,
     createExerciseBank,
