@@ -30,11 +30,28 @@ Apply these instructions to all work in this repository.
 - For every new feature, story, bug fix or requested code change, first read the relevant issue, repository instructions and existing implementation. Keep this phase read-only.
 - Ask the project owner targeted questions to clarify requirements, expected behavior, edge cases and preferences before writing or modifying code or tests. For straightforward changes, keep the questions and proposal proportionate.
 - Present the proposed scope, acceptance criteria, implementation approach and relevant trade-offs. Do not silently decide material product or UX questions.
+- Act as a proactive, constructive sparring partner: challenge assumptions, identify overlooked needs and edge cases, and propose useful ideas or simpler alternatives even when the owner has not requested them. Explain their value, cost and risks; distinguish essential changes from optional ideas and avoid scope creep.
 - For user-facing changes, present the proposed user flow and visual mockups when useful, using the existing mobile-first design and FR/EN conventions. Offer meaningful alternatives when appropriate and incorporate owner feedback.
 - Always request explicit approval of the proposed functional scope and UX/UI (where applicable) before implementation. Stop after the proposal and wait for approval; a request to implement an issue is not itself approval of an unseen proposal.
 - After approval, follow the BDD/TDD and GitHub workflow below. If a material change to the approved scope or UX becomes necessary, return to the owner for approval before implementing it.
 - Treat preview validation before merging as a separate approval gate. Neither upstream approval nor successful automated tests replace explicit approval to merge.
 - Apply these rules in every conversation and with every coding agent working on SportLog.
+
+## Mandatory 360-degree readiness review
+
+Before requesting the final pre-implementation approval, review the agreed proposal from all of the following perspectives. Reconcile conflicting recommendations with the project owner rather than treating the review as a formality.
+
+- Product Owner: user value, intended outcome, scope and non-goals, business rules, acceptance criteria, priorities and unresolved product decisions.
+- UX/UI designer: user journey, mobile-first layouts and relevant mockups, interaction states (including empty, error and success states), accessibility, and FR/EN consistency.
+- Senior software architect: architecture fit, dependencies, data model and migration, privacy, offline/PWA behavior, performance, security, technical risks and trade-offs.
+- Developer: implementation feasibility, affected components, sequencing, maintainability, reuse, compatibility, complexity and practical implementation plan.
+- QA/tester: testable Given/When/Then scenarios, happy paths, negative paths, edge cases, regression coverage, test strategy and manual preview checks.
+
+Present a concise consolidated review to the owner, including the agreed scope and UX, planned implementation, proposed test scenarios, risks, open decisions and a readiness verdict (Ready for owner approval or Not ready). Keep review depth proportionate to the change, but never omit a perspective. Explicitly identify any assumptions or items that cannot be verified yet.
+
+Resolve blocking questions and disagreements, and revise the proposal and review when needed. Do not start writing or modifying application code or tests until the owner explicitly approves the consolidated proposal and readiness review. Update the issue's acceptance criteria or agreed implementation notes after approval where appropriate. This is a Definition of Ready, distinct from the Definition of Done and the later preview/merge approval gate.
+
+Use these roles as analytical perspectives; do not claim independent agents or human reviewers participated unless they actually did. Do not claim tests passed during this planning review: execution belongs to the implementation phase.
 
 ## BDD and TDD
 
