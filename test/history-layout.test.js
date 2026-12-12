@@ -47,6 +47,14 @@ describe('feedback in history (#40)', () => {
       assert.match(renderHistory(lang)[0], lang === 'fr' ? /Ajouter mon ressenti/ : /Add feedback/);
     });
 
+    it('Given four answers in ' + lang + ', when displayed, then values are emphasized together without forced breaks', () => {
+      const [card] = renderHistory(lang, { difficulty: 1, fatigue: 2, satisfaction: 5, pain: { present: false } });
+      const summary = card.split('class="feedback-summary">')[1].split('class="card-actions"')[0];
+      assert.deepEqual(summary.match(/<b>[^<]+<\/b>/g),
+        ['<b>1/5</b>', '<b>2/5</b>', '<b>5/5</b>', lang === 'fr' ? '<b>Non</b>' : '<b>No</b>']);
+      assert.doesNotMatch(summary, /<br| · /);
+    });
+
     it('Given saved feedback, when viewed in ' + lang + ', then values are localized and long comments are expandable plain text', () => {
       const comment = '<img src=x>' + 'a'.repeat(200);
       const [card, other] = renderHistory(lang, { fatigue: 4, pain: { present: true, zones: ['knees'] }, comment });
