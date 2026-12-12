@@ -353,7 +353,7 @@ function persistPreparedSessions(updated) {
 
 function saveGeneratedForLater() {
   if (!generatedSession || sessionTimer) return;
-  if (!persistPreparedSessions(core.savePreparedSession(preparedSessions, generatedSession, uid()))) return;
+  if (!persistPreparedSessions(core.savePreparedSession(preparedSessions, generatedSession, uid(), sessions))) return;
   resetGeneratorView();
   document.querySelector('#prepared-list details:last-child summary')?.focus();
   showToast(t('prepared.saved'));
@@ -513,7 +513,7 @@ function startGeneratedSession() {
   const { params, exercises } = generatedSession;
   sessionRunId = uid();
   sessionSaved = false;
-  sessionTimer = core.startTimer(core.createSessionTimer(params, exercises), Date.now());
+  sessionTimer = core.startTimer(core.createSessionTimer(params, exercises, generatedSession.source), Date.now());
   document.getElementById('generator-result').classList.add('hidden');
   document.getElementById('session-runner').classList.remove('hidden');
   renderSessionRunner();
@@ -571,6 +571,7 @@ function renderSessions() {
   for (const s of sorted) {
     const card = document.createElement('article');
     card.className = 'card';
+    const sourceLabel = core.sessionSourceLabel(s, lang);
     const items = s.exercises.map(exerciseName)
       .map((name) => `<li>${name}</li>`)
       .join('');
@@ -580,6 +581,7 @@ function renderSessions() {
         <span class="card-date">${core.formatDate(s.date, lang)}</span>
       </div>
       <div class="card-stats">
+        ${sourceLabel ? `<span class="stat"><b>${sourceLabel}</b></span>` : ''}
         <span class="stat"><b>${s.rounds}</b> ${t('stats.rounds')}</span>
         <span class="stat"><b>${s.duration}</b> ${t('stats.min')}</span>
         <span class="stat"><b>${s.workTime}</b> ${t('stats.perEx')}</span>
