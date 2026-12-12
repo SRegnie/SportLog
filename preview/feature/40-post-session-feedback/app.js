@@ -738,15 +738,17 @@ function renderSessions() {
 function feedbackSummary(data) {
   if (!data) return '';
   const label = key => t('feedback.' + key);
-  const lines = core.FEEDBACK_RATINGS.filter(key => data[key])
-    .map(key => label(key) + ' · ' + data[key] + '/5');
+  const stat = (key, value) => `<span class="stat">${label(key)} <b>${value}</b></span>`;
+  const ratings = core.FEEDBACK_RATINGS.filter(key => data[key])
+    .map(key => stat(key, data[key] + '/5'));
   if (data.pain) {
-    const { present, zones, intensity } = data.pain;
-    const parts = [label(present ? 'yes' : 'no')];
-    if (intensity) parts.push(intensity + '/5');
-    if (zones) parts.push(zones.map(label).join(', '));
-    lines.push(label('pain') + ' · ' + parts.join(' · '));
+    const { present, intensity } = data.pain;
+    const answer = label(present ? 'yes' : 'no');
+    ratings.push(stat('pain', intensity ? answer + ' ' + intensity + '/5' : answer));
   }
+  const lines = [];
+  if (ratings.length) lines.push('<div class="feedback-stats">' + ratings.join('') + '</div>');
+  if (data.pain?.zones?.length) lines.push('<p class="stat">' + data.pain.zones.map(label).join(', ') + '</p>');
   if (data.comment) {
     const safe = data.comment.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     const paragraph = '<p>' + safe + '</p>';
@@ -754,7 +756,7 @@ function feedbackSummary(data) {
       ? '<details><summary>' + label('more') + '</summary>' + paragraph + '</details>'
       : paragraph);
   }
-  return '<div class="feedback-summary">' + lines.join('<br>') + '</div>';
+  return '<div class="feedback-summary">' + lines.join('') + '</div>';
 }
 
 function buildGroup(group, query, renderItems, groupState) {
