@@ -30,12 +30,7 @@ const core = (() => {
       'tabs.session': 'Séance',
       'tabs.exercises': 'Exercices',
       'tabs.sessions': 'Historique',
-      'form.styleLabel': 'Objectif de séance',
-      'form.sessionPreset': 'Préréglages de séance',
-      'form.sessionPreset.custom': 'Personnalisé',
-      'form.sessionPreset.quick': 'Circuit express',
-      'form.sessionPreset.standard': 'Circuit complet',
-      'form.sessionPreset.core': 'Renforcement du tronc',
+      'form.styleLabel': 'Type de séance',
       'form.advanced': 'Réglages avancés',
       'form.equipment': 'Matériel',
       'form.equipmentNone': 'Aucun',
@@ -137,7 +132,7 @@ const core = (() => {
       'aria.work': 'Durée d’exercice en secondes',
       'aria.rest': 'Repos en secondes',
       'aria.roundRest': 'Repos entre les tours en secondes',
-      'aria.style': 'Objectif de séance',
+      'aria.style': 'Type de séance',
       'aria.equipment': 'Matériel disponible',
       'tabs.timer': 'Minuteur',
       'timer.mode.countdown': 'Minuteur',
@@ -179,12 +174,7 @@ const core = (() => {
       'tabs.session': 'Workout',
       'tabs.exercises': 'Exercises',
       'tabs.sessions': 'History',
-      'form.styleLabel': 'Workout focus',
-      'form.sessionPreset': 'Workout presets',
-      'form.sessionPreset.custom': 'Custom',
-      'form.sessionPreset.quick': 'Quick circuit',
-      'form.sessionPreset.standard': 'Full circuit',
-      'form.sessionPreset.core': 'Core training',
+      'form.styleLabel': 'Workout type',
       'form.advanced': 'Advanced settings',
       'form.equipment': 'Equipment',
       'form.equipmentNone': 'None',
@@ -286,7 +276,7 @@ const core = (() => {
       'aria.work': 'Exercise duration in seconds',
       'aria.rest': 'Rest in seconds',
       'aria.roundRest': 'Rest between rounds in seconds',
-      'aria.style': 'Workout focus',
+      'aria.style': 'Workout type',
       'aria.equipment': 'Available equipment',
       'tabs.timer': 'Timer',
       'timer.mode.countdown': 'Countdown',
@@ -461,19 +451,6 @@ const core = (() => {
       return [field, options];
     })
   );
-
-  const SESSION_PRESETS = {
-    quick: { exerciseCount: 6, workTime: 20, restTime: 10, rounds: 3, restBetweenRounds: 30, style: 'full', equipment: [] },
-    standard: { exerciseCount: 8, workTime: 25, restTime: 10, rounds: 4, restBetweenRounds: 60, style: 'full', equipment: [] },
-    core: { exerciseCount: 6, workTime: 30, restTime: 15, rounds: 3, restBetweenRounds: 45, style: 'core', equipment: [] },
-  };
-  const SESSION_PRESET_IDS = Object.freeze(Object.keys(SESSION_PRESETS));
-
-  function sessionPreset(id) {
-    if (!SESSION_PRESET_IDS.includes(id)) return null;
-    const preset = SESSION_PRESETS[id];
-    return { ...preset, equipment: [...preset.equipment] };
-  }
 
   const DEFAULT_EXERCISES = [
     { name: 'Bicycle crunches', nameEn: 'Bicycle crunches', category: 'Abdominaux / sangle abdominale' },
@@ -1456,8 +1433,6 @@ const core = (() => {
     SESSION_STYLES,
     GENERATOR_LIMITS,
     GENERATOR_OPTIONS,
-    SESSION_PRESET_IDS,
-    sessionPreset,
     validateSession,
     nextSessionNumber,
     addSession,

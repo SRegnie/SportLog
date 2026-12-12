@@ -1,34 +1,25 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const core = require('../core.js');
 
-describe('session presets (#34)', () => {
-  it('given available presets, when selected, then all generator settings are valid and editable', () => {
-    const ids = core.SESSION_PRESET_IDS;
-    assert.ok(ids.length >= 2);
-    for (const id of ids) {
-      const params = core.sessionPreset(id);
-      assert.deepEqual(core.validateGeneratorParams(params), []);
-      for (const [field, options] of Object.entries(core.GENERATOR_OPTIONS)) {
-        assert.ok(options.includes(params[field]), field);
-      }
-      assert.ok(core.translate('fr', 'form.sessionPreset.' + id));
-      assert.ok(core.translate('en', 'form.sessionPreset.' + id));
-    }
+describe('session configuration without built-in presets (#34)', () => {
+  it('given the configuration form, then built-in session presets are no longer displayed', () => {
+    const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+    assert.doesNotMatch(html, /g-session-preset/);
+    assert.match(html, /id="g-style"/);
+    assert.match(html, /id="g-equipment"/);
   });
 
-  it('given a selected preset, when settings change, then selecting it again restores its original settings', () => {
-    const id = core.SESSION_PRESET_IDS[0];
-    const original = core.sessionPreset(id);
-    const edited = core.sessionPreset(id);
-    edited.rounds = 10;
-    edited.equipment.push('halteres');
-    assert.deepEqual(core.sessionPreset(id), original);
-    assert.notEqual(edited.equipment, original.equipment);
+  it('given the core API, then built-in session preset definitions are removed', () => {
+    assert.equal(core.sessionPreset, undefined);
+    assert.equal(core.SESSION_PRESET_IDS, undefined);
   });
 
-  it('given an unknown preset, when selected, then no settings are returned', () => {
-    assert.equal(core.sessionPreset('unknown'), null);
-    assert.equal(core.sessionPreset('constructor'), null);
+  it('given saved workout restoration, then the shared generator settings remain available without a preset selector', () => {
+    const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+    assert.doesNotMatch(app, /g-session-preset|syncSessionPreset|applySessionPreset/);
+    assert.match(app, /applyGeneratorParams\(restored\.params\)/);
   });
 });
