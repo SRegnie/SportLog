@@ -60,6 +60,7 @@ function applyEquipmentPreset(id) {
   storage.save(STORE_EQUIPMENT, selectedEquipment);
   buildEquipmentSelect();
   updateEquipmentSummary();
+  syncSessionPreset();
 }
 
 function buildEquipmentSelect() {
@@ -95,6 +96,7 @@ function buildEquipmentSelect() {
       storage.save(STORE_EQUIPMENT, selectedEquipment);
       updateEquipmentSummary();
       syncEquipmentPresetState();
+      syncSessionPreset();
     });
     const text = document.createElement('span');
     text.textContent = equipmentLabel(option);
@@ -213,12 +215,14 @@ function buildStepper(id, options, initial) {
     if (index > 0) {
       index--;
       render();
+      if (id.startsWith('g-')) syncSessionPreset();
     }
   });
   plus.addEventListener('click', () => {
     if (index < options.length - 1) {
       index++;
       render();
+      if (id.startsWith('g-')) syncSessionPreset();
     }
   });
 
@@ -237,6 +241,32 @@ function readGeneratorParams() {
     style: document.getElementById('g-style').value,
     equipment: [...selectedEquipment],
   };
+}
+
+function syncSessionPreset() {
+  const select = document.getElementById('g-session-preset');
+  if (!select || !select.value) return;
+  const preset = core.sessionPreset(select.value);
+  const params = readGeneratorParams();
+  if (!preset || Object.keys(preset).some(key =>
+    key === 'equipment'
+      ? preset.equipment.length !== params.equipment.length || preset.equipment.some(id => !params.equipment.includes(id))
+      : preset[key] !== params[key]
+  )) select.value = '';
+}
+
+function applySessionPreset(id) {
+  const params = core.sessionPreset(id);
+  if (!params) return;
+  const fields = ['exerciseCount', 'workTime', 'restTime', 'rounds', 'restBetweenRounds'];
+  STEPPER_FIELDS.forEach(([elementId, options], index) => {
+    buildStepper(elementId, options, params[fields[index]]);
+  });
+  document.getElementById('g-style').value = params.style;
+  selectedEquipment = canonicalEquipment(params.equipment);
+  storage.save(STORE_EQUIPMENT, selectedEquipment);
+  buildEquipmentSelect();
+  updateEquipmentSummary();
 }
 
 function renderGeneratedSession() {
@@ -1085,6 +1115,9 @@ document.getElementById('close-theme-sheet').addEventListener('click', closeThem
 document.getElementById('theme-overlay').addEventListener('click', (ev) => {
   if (ev.target === ev.currentTarget) closeThemeSheet();
 });
+
+document.getElementById('g-session-preset').addEventListener('change', (ev) => applySessionPreset(ev.target.value));
+document.getElementById('g-style').addEventListener('change', syncSessionPreset);
 
 document.getElementById('generator-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
