@@ -441,7 +441,6 @@ function generateSession(params) {
 let sessionTimer = null;
 let sessionRunId = null;
 let sessionTicker = null;
-let sessionSaved = false;
 
 function stopSessionTicker() {
   clearInterval(sessionTicker);
@@ -466,9 +465,9 @@ function renderSessionRunner() {
   document.getElementById('session-runner-clock').textContent = core.formatClock(state.remaining);
   document.getElementById('session-runner-next').textContent = !finished && next ? `${t('runner.next')}: ${core.exerciseLabel(next, lang)}` : '';
   const control = document.getElementById('session-runner-control');
-  control.textContent = finished ? t(sessionSaved ? 'runner.history' : 'runner.retry') : t(paused ? 'timer.resume' : 'timer.pause');
+  control.textContent = finished ? t('runner.retry') : t(paused ? 'timer.resume' : 'timer.pause');
   document.getElementById('session-runner-abandon').classList.toggle('hidden', finished);
-  document.getElementById('session-runner-save-error').classList.toggle('hidden', !finished || sessionSaved);
+  document.getElementById('session-runner-save-error').classList.toggle('hidden', !finished);
   document.getElementById('session-runner').dataset.phase = finished ? 'finished' : state.phase;
 }
 
@@ -481,20 +480,30 @@ function saveCompletedSession() {
     return false;
   }
   sessions = updated;
-  renderSessions();
   return true;
+}
+
+function finishSessionRunner() {
+  if (!saveCompletedSession()) {
+    renderSessionRunner();
+    return;
+  }
+  const session = sessions.find(item => item.id === sessionRunId);
+  closeSessionRunner();
+  openFeedback(session, true);
 }
 
 function tickSessionRunner(now = Date.now()) {
   const previous = sessionTimer;
   const result = core.tickTimer(previous, now);
   sessionTimer = result.state;
+  playTimerEvents(result.events, previous.phase, previous.remaining, sessionTimer, 'session-runner-clock');
   if (result.events.includes('finish')) {
     stopSessionTicker();
-    sessionSaved = saveCompletedSession();
+    finishSessionRunner();
+  } else {
+    renderSessionRunner();
   }
-  playTimerEvents(result.events, previous.phase, previous.remaining, sessionTimer, 'session-runner-clock');
-  renderSessionRunner();
 }
 
 function startSessionTicker() {
@@ -511,7 +520,6 @@ function startGeneratedSession() {
   }
   const { params, exercises } = generatedSession;
   sessionRunId = uid();
-  sessionSaved = false;
   sessionTimer = core.startTimer(core.createSessionTimer(params, exercises, generatedSession.source), Date.now());
   document.getElementById('generator-result').classList.add('hidden');
   document.getElementById('session-runner').classList.remove('hidden');
@@ -524,7 +532,6 @@ function closeSessionRunner() {
   stopSessionTicker();
   sessionTimer = null;
   sessionRunId = null;
-  sessionSaved = false;
   document.getElementById('session-runner').classList.add('hidden');
   resetGeneratorView();
 }
@@ -533,18 +540,12 @@ function controlSessionRunner() {
   if (!sessionTimer) return;
   const now = Date.now();
   if (sessionTimer.status === core.TIMER_STATUS.FINISHED) {
-    if (sessionSaved) {
-      closeSessionRunner();
-      switchTab('sessions');
-    } else {
-      sessionSaved = saveCompletedSession();
-      renderSessionRunner();
-    }
+    finishSessionRunner();
     return;
   }
   if (sessionTimer.status === core.TIMER_STATUS.RUNNING) {
     tickSessionRunner(now);
-    if (sessionTimer.status === core.TIMER_STATUS.RUNNING) {
+    if (sessionTimer?.status === core.TIMER_STATUS.RUNNING) {
       sessionTimer = core.pauseTimer(sessionTimer, now);
       stopSessionTicker();
     }
@@ -560,6 +561,142 @@ function abandonGeneratedSession() {
   sessionTimer = core.abandonSessionTimer(sessionTimer);
   closeSessionRunner();
 }
+
+const feedbackForm = document.getElementById('feedback');
+const feedbackError = document.getElementById('feedback-error');
+const feedbackDetails = document.getElementById('feedback-details');
+const feedbackComment = document.getElementById('feedback-comment');
+const feedbackDismiss = document.getElementById('feedback-dismiss');
+const feedbackDrafts = new Map();
+let feedbackId = null;
+
+function addFeedbackScale(parent, key, values) {
+  const group = document.createElement('fieldset');
+  group.id = 'scale-' + key;
+  const legend = document.createElement('legend');
+  legend.dataset.i18n = 'feedback.' + key;
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+  for (const value of values) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = String(value);
+    if (key === 'pain') button.dataset.i18n = value ? 'feedback.yes' : 'feedback.no';
+    else button.textContent = value;
+    button.addEventListener('click', () => {
+      setFeedbackScale(key, selectedFeedback(key) === button.value ? undefined : value);
+    });
+    choices.append(button);
+  }
+  group.append(legend, choices);
+  parent.append(group);
+}
+
+function selectedFeedback(key) {
+  return document.querySelector('#scale-' + key + ' [aria-pressed="true"]')?.value;
+}
+
+function setFeedbackScale(key, value) {
+  for (const button of document.querySelectorAll('#scale-' + key + ' button')) {
+    button.setAttribute('aria-pressed', String(button.value === String(value)));
+  }
+  if (key === 'pain') feedbackDetails.hidden = value !== true;
+}
+
+function buildFeedbackForm() {
+  const ratings = document.getElementById('feedback-ratings');
+  const scale = [1, 2, 3, 4, 5];
+  for (const key of core.FEEDBACK_RATINGS) addFeedbackScale(ratings, key, scale);
+  addFeedbackScale(ratings, 'pain', [true, false]);
+  addFeedbackScale(feedbackDetails, 'intensity', scale);
+  for (const zone of core.FEEDBACK_ZONES) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = zone;
+    const name = document.createElement('span');
+    name.dataset.i18n = 'feedback.' + zone;
+    label.append(input, name);
+    document.getElementById('feedback-zones').append(label);
+  }
+  feedbackForm.addEventListener('submit', submitFeedback);
+  feedbackDismiss.addEventListener('click', closeFeedback);
+}
+
+function readFeedback() {
+  const input = { comment: feedbackComment.value };
+  for (const key of core.FEEDBACK_RATINGS) {
+    const value = selectedFeedback(key);
+    if (value) input[key] = Number(value);
+  }
+  const answer = selectedFeedback('pain');
+  if (answer !== undefined) input.pain = { present: answer === 'true' };
+  if (input.pain?.present) {
+    input.pain.zones = Array.from(feedbackDetails.querySelectorAll('input:checked'), box => box.value);
+    const intensity = selectedFeedback('intensity');
+    if (intensity) input.pain.intensity = Number(intensity);
+  }
+  return input;
+}
+
+function openFeedback(session, completed = false) {
+  // A guided workout may finish while another history entry is being edited.
+  if (feedbackId !== null) feedbackDrafts.set(feedbackId, readFeedback());
+  feedbackId = session.id;
+  document.getElementById('sessions-empty').classList.add('hidden');
+  document.getElementById('feedback-number').textContent = '#' + session.number;
+  const data = feedbackDrafts.get(feedbackId) || session.feedback || {};
+  for (const key of core.FEEDBACK_RATINGS) setFeedbackScale(key, data[key]);
+  setFeedbackScale('pain', data.pain?.present);
+  setFeedbackScale('intensity', data.pain?.intensity);
+  for (const box of feedbackDetails.querySelectorAll('input')) {
+    box.checked = data.pain?.zones?.includes(box.value) || false;
+  }
+  feedbackComment.value = data.comment || '';
+  feedbackError.hidden = true;
+  const title = document.getElementById('feedback-title');
+  title.dataset.i18n = completed ? 'runner.done' : session.feedback ? 'feedback.edit' : 'feedback.add';
+  feedbackDismiss.dataset.i18n = completed ? 'feedback.skip' : 'sheet.cancel';
+  title.textContent = t(title.dataset.i18n);
+  feedbackDismiss.textContent = t(feedbackDismiss.dataset.i18n);
+  feedbackForm.classList.remove('hidden');
+  document.getElementById('sessions-list').classList.add('hidden');
+  switchTab('sessions');
+  title.focus();
+  title.scrollIntoView({ block: 'center' });
+}
+
+function closeFeedback() {
+  feedbackForm.classList.add('hidden');
+  document.getElementById('sessions-list').classList.remove('hidden');
+  renderSessions();
+  const action = document.querySelector('[data-feedback="' + CSS.escape(feedbackId) + '"]');
+  action?.focus();
+  action?.scrollIntoView({ block: 'center' });
+  feedbackDrafts.delete(feedbackId);
+  feedbackId = null;
+}
+
+function showFeedbackError(key) {
+  feedbackError.dataset.i18n = key;
+  feedbackError.textContent = t(key);
+  feedbackError.hidden = false;
+}
+
+function submitFeedback(event) {
+  event.preventDefault();
+  const result = core.saveSessionFeedback(sessions, feedbackId, readFeedback());
+  if (result.error) return showFeedbackError('feedback.invalid');
+  try {
+    storage.save(STORE_SESSIONS, result.sessions);
+  } catch {
+    return showFeedbackError('runner.saveError');
+  }
+  sessions = result.sessions;
+  closeFeedback();
+}
+
+buildFeedbackForm();
 
 function renderSessions() {
   const list = document.getElementById('sessions-list');
@@ -589,11 +726,35 @@ function renderSessions() {
       <div class="card-exercises">
         <ul class="card-exercise-list">${items}</ul>
       </div>
+      ${feedbackSummary(s.feedback)}
       <div class="card-actions">
+        <button class="btn small feedback-action" data-feedback="${s.id}">${t(s.feedback ? 'feedback.edit' : 'feedback.add')}</button>
         <button class="btn small danger" data-delete="${s.id}">${t('sessions.delete')}</button>
       </div>`;
     list.appendChild(card);
   }
+}
+
+function feedbackSummary(data) {
+  if (!data) return '';
+  const label = key => t('feedback.' + key);
+  const lines = core.FEEDBACK_RATINGS.filter(key => data[key])
+    .map(key => label(key) + ' · ' + data[key] + '/5');
+  if (data.pain) {
+    const { present, zones, intensity } = data.pain;
+    const parts = [label(present ? 'yes' : 'no')];
+    if (intensity) parts.push(intensity + '/5');
+    if (zones) parts.push(zones.map(label).join(', '));
+    lines.push(label('pain') + ' · ' + parts.join(' · '));
+  }
+  if (data.comment) {
+    const safe = data.comment.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const paragraph = '<p>' + safe + '</p>';
+    lines.push(data.comment.length > 140
+      ? '<details><summary>' + label('more') + '</summary>' + paragraph + '</details>'
+      : paragraph);
+  }
+  return '<div class="feedback-summary">' + lines.join('<br>') + '</div>';
 }
 
 function buildGroup(group, query, renderItems, groupState) {
@@ -1201,8 +1362,13 @@ document.getElementById('exercise-overlay').addEventListener('click', (ev) => {
 });
 
 document.getElementById('sessions-list').addEventListener('click', (ev) => {
+  if (ev.target.dataset.feedback) {
+    openFeedback(sessions.find(session => session.id === ev.target.dataset.feedback));
+    return;
+  }
   const deleteId = ev.target.dataset.delete;
   if (deleteId && confirm(t('sessions.confirmDelete'))) {
+    feedbackDrafts.delete(deleteId);
     sessions = core.deleteSession(sessions, deleteId);
     storage.save(STORE_SESSIONS, sessions);
     renderSessions();

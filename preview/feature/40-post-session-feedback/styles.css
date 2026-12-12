@@ -1102,3 +1102,37 @@ h2 {
   font-weight: 600;
 }
 .saved-workout > .recap-actions { padding: 0 0.8rem 0.8rem; }
+
+#feedback { display: grid; gap: .85rem; }
+#feedback p { color: var(--text-dim); line-height: 1.45; }
+#feedback fieldset { border: 0; min-width: 0; margin-bottom: .75rem; }
+#feedback legend, #feedback > label { font-weight: 600; margin-bottom: .4rem; }
+#feedback .choices { display: flex; gap: .35rem; }
+#feedback .choices button, #feedback textarea, .feedback-action {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--text-dim);
+  border-radius: .6rem;
+  min-height: 44px;
+}
+#feedback .choices button { flex: 1; cursor: pointer; }
+#feedback .choices button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: bold;
+  box-shadow: inset 0 -4px var(--bg);
+}
+#feedback-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+#feedback-zones label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+#feedback-zones input { width: 20px; height: 20px; accent-color: var(--accent); }
+#feedback textarea { resize: vertical; width: 100%; padding: .65rem; }
+#feedback .ghost { margin-top: 0; }
+#feedback #feedback-error { color: var(--danger); }
+#feedback :focus-visible, .feedback-action:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#sessions-list .card-actions { flex-wrap: wrap; align-items: center; }
+#sessions-list .feedback-action { margin-right: auto; color: var(--accent); }
+.feedback-summary { margin-top: .75rem; line-height: 1.55; overflow-wrap: anywhere; }
+.feedback-summary p { white-space: pre-wrap; }
+.feedback-summary summary { cursor: pointer; color: var(--accent); padding-block: .5rem; }
+#feedback :is(button, input, textarea), .feedback-action { scroll-margin-top: 4rem; }
