@@ -54,6 +54,8 @@ const core = (() => {
       'recap.sequence': 'Ordre des exercices',
       'recap.edit': 'Modifier',
       'recap.replace': 'Remplacer',
+      'recap.adapt': 'Adapter',
+      'recap.noAdaptations': 'Aucune variante compatible disponible.',
       'recap.regenerate': 'Régénérer',
       'prepared.save': 'Enregistrer pour plus tard',
       'prepared.title': 'Séances enregistrées',
@@ -198,6 +200,8 @@ const core = (() => {
       'recap.sequence': 'Exercise order',
       'recap.edit': 'Edit',
       'recap.replace': 'Replace',
+      'recap.adapt': 'Adapt',
+      'recap.noAdaptations': 'No compatible variation available.',
       'recap.regenerate': 'Regenerate',
       'prepared.save': 'Save for later',
       'prepared.title': 'Saved workouts',
@@ -827,6 +831,54 @@ const core = (() => {
       .filter(exercise => !used.has(exercise.id));
   }
 
+  // Explicit catalog relationships; never infer adaptations from muscle groups.
+  const EXERCISE_ADAPTATIONS = new Map([
+    ['Saut sur box', ['Step-ups', 'Squats']],
+    ['Squats sautés', ['Squats']],
+    ['Squats 1,2 jump', ['Squats']],
+    ['Saut devant squat', ['Squats']],
+    ['Squats avec poids / kettlebell', ['Squats']],
+    ['Squats wall ball', ['Squats']],
+    ['Fentes alternées sautées', ['Fentes alternées arrière', 'Fentes alternées avant']],
+    ['Fentes alternées en marchant avec poids', ['Fentes alternées en marchant']],
+    ['Burpees', ['Burpee walk']],
+    ['Jumping jacks', ['Shadow boxing']],
+    ['Corde à sauter', ['Shadow boxing']],
+    ['Sautiller sur place', ['Shadow boxing']],
+    ['Sprint sur place (tipping)', ['Shadow boxing']],
+    ['Planche avec saut', ['Planche']],
+    ['Planche avion', ['Planche']],
+    ['Planche touche épaule', ['Planche']],
+    ['Planche touche épaule et orteils', ['Planche']],
+    ['Gainage toucher épaules', ['Gainage simple']],
+    ['Gainage toucher orteils', ['Gainage simple']],
+    ['Gainage commando', ['Planche']],
+    ['Mountain climber + pompe / à genou', ['Mountain climbers']],
+    ['V-ups', ['Dead bugs']],
+    ['Leg raises', ['Dead bugs']],
+    ['Pompes archers / à genou', ['Pompes / à genou']],
+    ['Pompes déclinées', ['Pompes / à genou']],
+    ['Pompes spiderman', ['Pompes / à genou']],
+    ['Pompes toucher épaules', ['Pompes / à genou']],
+    ['Pompes diamant', ['Pompes / à genou']],
+    ['Dips', ['Pompes / à genou']],
+    ['Dips barres parallèles', ['Pompes / à genou']],
+  ]);
+
+  function exerciseAdaptations(session, bank, index) {
+    if (!Number.isInteger(index) || !session.exercises[index]) return [];
+    const source = session.exercises[index];
+    const targets = EXERCISE_ADAPTATIONS.get(source.name) || [];
+    const available = exerciseAlternatives(session, bank);
+    return targets.map(name => available.find(exercise => sameName(exercise.name, name)))
+      .filter(Boolean);
+  }
+
+  function adaptSessionExercise(session, bank, index, id) {
+    if (!exerciseAdaptations(session, bank, index).some(exercise => exercise.id === id)) return session;
+    return replaceSessionExercise(session, bank, index, id);
+  }
+
   function replaceSessionExercise(session, bank, index, id) {
     if (!Number.isInteger(index) || !session.exercises[index]) return session;
     const replacement = exerciseAlternatives(session, bank).find(exercise => exercise.id === id);
@@ -1448,6 +1500,8 @@ const core = (() => {
     validateGeneratorParams,
     generateSessionExercises,
     exerciseAlternatives,
+    exerciseAdaptations,
+    adaptSessionExercise,
     replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
