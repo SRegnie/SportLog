@@ -269,9 +269,12 @@ function applySessionPreset(id) {
   updateEquipmentSummary();
 }
 
-function renderGeneratedSession() {
-  const { params, exercises } = generatedSession;
-  const summary = core.summarizeGeneratedSession(params, exercises);
+function renderGeneratedSession(focusIndex) {
+  const { params } = generatedSession;
+  const summary = core.summarizeGeneratedSession(params, generatedSession.exercises);
+  const alternatives = core.exerciseAlternatives(generatedSession, exercises)
+    .map(exercise => ({ id: exercise.id, label: core.exerciseLabel(exercise, lang) }))
+    .sort((a, b) => a.label.localeCompare(b.label, lang));
   document.getElementById('generator-form').classList.add('hidden');
   document.getElementById('generator-result').classList.remove('hidden');
   document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
@@ -298,7 +301,35 @@ function renderGeneratedSession() {
     category.textContent = core.categoryLabel(ex.category, lang);
     row.append(order, name, category);
     list.appendChild(row);
+    if (!alternatives.length) return;
+
+    const button = document.getElementById('replace-action').content.firstElementChild.cloneNode(true);
+    button.title = `${t('recap.replace')} ${name.textContent}`;
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => showReplacements(index, button.title, alternatives));
+    row.appendChild(button);
   });
+  list.children[focusIndex]?.querySelector('button')?.focus();
+}
+
+function showReplacements(index, title, alternatives) {
+  const dialog = document.getElementById('replacement-dialog');
+  document.getElementById('replacement-title').textContent = title;
+  const options = document.getElementById('replacement-options');
+  options.replaceChildren();
+  for (const { id, label } of alternatives) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.textContent = label;
+    option.addEventListener('click', () => {
+      dialog.close();
+      generatedSession = core.replaceSessionExercise(generatedSession, exercises, index, id);
+      renderGeneratedSession(index);
+    });
+    options.appendChild(option);
+  }
+  dialog.showModal();
+  options.scrollTop = 0;
 }
 
 function resetGeneratorView() {

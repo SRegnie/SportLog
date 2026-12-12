@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=61">
 
 
 </head>
@@ -298,7 +298,22 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="core.js?v=59"></script>
-  <script src="app.js?v=59"></script>
+  <template id="replace-action">
+    <button type="button" class="replace-action" aria-haspopup="dialog">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7h18l-4-4M21 17H3l4 4"/>
+      </svg>
+    </button>
+  </template>
+  <dialog id="replacement-dialog" aria-labelledby="replacement-title">
+    <form method="dialog" class="sheet-header">
+      <h2 id="replacement-title"></h2>
+      <button class="btn small close" data-i18n-aria="sheet.close" aria-label="Fermer" autofocus>✕</button>
+    </form>
+    <div id="replacement-options"></div>
+  </dialog>
+
+  <script src="core.js?v=61"></script>
+  <script src="app.js?v=61"></script>
 </body>
 </html>
