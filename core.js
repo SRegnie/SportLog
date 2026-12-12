@@ -598,6 +598,55 @@ const core = (() => {
     return sessions.map((s) => (s.id === id ? { id, ...payload } : s));
   }
 
+  const FEEDBACK_ZONES = ['neck', 'shoulders', 'arms', 'wristsHands', 'back', 'lowerBack', 'abdomen', 'hipsGlutes', 'thighs', 'knees', 'calves', 'anklesFeet', 'other'];
+  const FEEDBACK_RATINGS = ['difficulty', 'fatigue', 'satisfaction'];
+  const validRating = value => Number.isInteger(value) && value >= 1 && value <= 5;
+
+  function normalizeSessionFeedback(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    const feedback = {};
+    for (const key of FEEDBACK_RATINGS) {
+      if (input[key] === undefined) continue;
+      if (!validRating(input[key])) return null;
+      feedback[key] = input[key];
+    }
+    if (input.pain !== undefined) {
+      const pain = input.pain;
+      if (!pain || typeof pain !== 'object' || Array.isArray(pain)) return null;
+      if (pain.present !== undefined && typeof pain.present !== 'boolean') return null;
+      if (pain.present !== undefined) feedback.pain = { present: pain.present };
+      if (pain.present === true) {
+        if (pain.zones !== undefined) {
+          if (!Array.isArray(pain.zones) || pain.zones.some(zone => !FEEDBACK_ZONES.includes(zone))) return null;
+          if (pain.zones.length) feedback.pain.zones = [...new Set(pain.zones)];
+        }
+        if (pain.intensity !== undefined) {
+          if (!validRating(pain.intensity)) return null;
+          feedback.pain.intensity = pain.intensity;
+        }
+      }
+    }
+    if (input.comment !== undefined) {
+      if (typeof input.comment !== 'string' || input.comment.length > 1000) return null;
+      if (input.comment.trim()) feedback.comment = input.comment.trim();
+    }
+    return feedback;
+  }
+
+  function saveSessionFeedback(sessions, id, input) {
+    const feedback = normalizeSessionFeedback(input);
+    if (!feedback) return { sessions, error: 'INVALID_FEEDBACK' };
+    if (!sessions.some(session => session.id === id)) return { sessions, error: 'UNKNOWN_SESSION' };
+    return {
+      sessions: sessions.map(session => {
+        if (session.id !== id) return session;
+        const { feedback: previous, ...rest } = session;
+        return Object.keys(feedback).length ? { ...rest, feedback } : rest;
+      }),
+      error: null,
+    };
+  }
+
   function deleteSession(sessions, id) {
     return sessions.filter((s) => s.id !== id);
   }
@@ -1489,6 +1538,9 @@ const core = (() => {
     nextSessionNumber,
     addSession,
     updateSession,
+    FEEDBACK_ZONES,
+    FEEDBACK_RATINGS,
+    saveSessionFeedback,
     deleteSession,
     sortSessions,
     normalizeExercises,
