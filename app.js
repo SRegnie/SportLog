@@ -287,10 +287,8 @@ function renderGeneratedSession(focusIndex) {
     category.textContent = core.categoryLabel(ex.category, lang);
     row.append(order, name, category);
     list.appendChild(row);
-    if (!alternatives.length) return;
-
     const button = document.getElementById('replace-action').content.firstElementChild.cloneNode(true);
-    button.title = `${t('recap.replace')} ${name.textContent}`;
+    button.title = `${t('recap.adapt')} / ${t('recap.replace')} — ${name.textContent}`;
     button.setAttribute('aria-label', button.title);
     button.addEventListener('click', () => showReplacements(index, button.title, alternatives));
     row.appendChild(button);
@@ -303,16 +301,40 @@ function showReplacements(index, title, alternatives) {
   document.getElementById('replacement-title').textContent = title;
   const options = document.getElementById('replacement-options');
   options.replaceChildren();
-  for (const { id, label } of alternatives) {
+  const adaptations = core.exerciseAdaptations(generatedSession, exercises, index);
+  const adaptationIds = new Set(adaptations.map(exercise => exercise.id));
+  const addHeading = (key) => {
+    const heading = document.createElement('h3');
+    heading.textContent = t(key);
+    options.appendChild(heading);
+  };
+  const addOption = (id, label, replace) => {
     const option = document.createElement('button');
     option.type = 'button';
     option.textContent = label;
     option.addEventListener('click', () => {
       dialog.close();
-      generatedSession = core.replaceSessionExercise(generatedSession, exercises, index, id);
+      generatedSession = replace(generatedSession, exercises, index, id);
       renderGeneratedSession(index);
     });
     options.appendChild(option);
+  };
+
+  addHeading('recap.adapt');
+  if (!adaptations.length) {
+    const empty = document.createElement('p');
+    empty.textContent = t('recap.noAdaptations');
+    options.appendChild(empty);
+  }
+  for (const exercise of adaptations) {
+    addOption(exercise.id, core.exerciseLabel(exercise, lang), core.adaptSessionExercise);
+  }
+  const otherAlternatives = alternatives.filter(({ id }) => !adaptationIds.has(id));
+  if (otherAlternatives.length) {
+    addHeading('recap.replace');
+    for (const { id, label } of otherAlternatives) {
+      addOption(id, label, core.replaceSessionExercise);
+    }
   }
   dialog.showModal();
   options.scrollTop = 0;
