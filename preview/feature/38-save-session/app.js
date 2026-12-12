@@ -379,8 +379,12 @@ function renderPreparedSessions() {
     title.append(label);
     const detail = document.createElement('div');
     detail.className = 'saved-workout-detail';
-    const sequence = document.createElement('p');
-    sequence.textContent = item.exercises.map(ex => core.exerciseLabel(ex, lang)).join(' · ');
+    const sequence = document.createElement('ol');
+    for (const exercise of item.exercises) {
+      const row = document.createElement('li');
+      row.textContent = core.exerciseLabel(exercise, lang);
+      sequence.appendChild(row);
+    }
     const actions = document.createElement('div');
     actions.className = 'recap-actions';
     const open = document.createElement('button');

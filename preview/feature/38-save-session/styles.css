@@ -1070,5 +1070,16 @@ h2 {
 .saved-workout[open] > summary::after { transform: rotate(225deg); }
 .saved-workout > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: var(--radius); }
 .saved-workout-detail { padding: 0 0.8rem 0.5rem; overflow-wrap: anywhere; }
-.saved-workout-detail p { margin: 0; font-size: 0.875rem; }
+.saved-workout-detail ol {
+  margin: 0;
+  padding-inline-start: 2rem;
+  font-size: 0.875rem;
+  list-style: decimal outside;
+}
+.saved-workout-detail li { padding-block: 0.2rem; }
+.saved-workout-detail li::marker {
+  content: counter(list-item) ": ";
+  color: var(--text-dim);
+  font-weight: 600;
+}
 .saved-workout > .recap-actions { padding: 0 0.8rem 0.8rem; }
