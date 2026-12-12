@@ -62,7 +62,7 @@ const core = (() => {
       'recap.regenerate': 'Régénérer',
       'prepared.save': 'Enregistrer pour plus tard',
       'prepared.title': 'Séances enregistrées',
-      'prepared.summary': '{style} · {count} ex. · {duration}',
+      'prepared.summary': '#{number} · {style} · {count} ex. · {duration}',
       'prepared.open': 'Reprendre la séance',
       'prepared.remove': 'Retirer la séance préparée',
       'prepared.saved': 'Séance préparée enregistrée',
@@ -209,7 +209,7 @@ const core = (() => {
       'recap.regenerate': 'Regenerate',
       'prepared.save': 'Save for later',
       'prepared.title': 'Saved workouts',
-      'prepared.summary': '{style} · {count} ex. · {duration}',
+      'prepared.summary': '#{number} · {style} · {count} ex. · {duration}',
       'prepared.open': 'Resume workout',
       'prepared.remove': 'Remove prepared workout',
       'prepared.saved': 'Prepared workout saved',
@@ -859,8 +859,16 @@ const core = (() => {
     return JSON.parse(JSON.stringify({ params, exercises }));
   }
 
+  function numberPreparedSessions(saved) {
+    let next = nextSessionNumber(saved.filter(item => Number.isSafeInteger(item.number) && item.number > 0));
+    return saved.map(item => Number.isSafeInteger(item.number) && item.number > 0
+      ? item
+      : { ...item, number: next++ });
+  }
+
   function savePreparedSession(saved, session, id) {
-    return [...saved, { id, ...copyPreparedSession(session) }];
+    const numbered = numberPreparedSessions(saved);
+    return [...numbered, { id, number: nextSessionNumber(numbered), ...copyPreparedSession(session) }];
   }
 
   function restorePreparedSession(saved, id) {
@@ -869,7 +877,7 @@ const core = (() => {
   }
 
   function removePreparedSession(saved, id) {
-    return saved.filter(item => item.id !== id);
+    return numberPreparedSessions(saved).filter(item => item.id !== id);
   }
 
   function summarizeGeneratedSession(params, exercises) {
@@ -1452,6 +1460,7 @@ const core = (() => {
     replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
+    numberPreparedSessions,
     savePreparedSession,
     restorePreparedSession,
     removePreparedSession,
