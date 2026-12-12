@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>SportLog — Circuit Training</title>
 
-  <link rel="stylesheet" href="styles.css?v=73">
+  <link rel="stylesheet" href="styles.css?v=75">
 
 
 </head>
@@ -181,6 +181,25 @@
     </section>
 
     <section id="tab-sessions" class="panel">
+      <form id="feedback" class="card hidden" aria-labelledby="feedback-title">
+        <div class="card-header">
+          <h2 id="feedback-title" tabindex="-1"></h2>
+          <span class="card-number" id="feedback-number"></span>
+        </div>
+        <p data-i18n="feedback.hint"></p>
+        <div id="feedback-ratings"></div>
+        <div id="feedback-details" hidden>
+          <fieldset>
+            <legend data-i18n="feedback.zones"></legend>
+            <div id="feedback-zones"></div>
+          </fieldset>
+        </div>
+        <label for="feedback-comment" data-i18n="feedback.comment"></label>
+        <textarea id="feedback-comment" maxlength="1000" rows="3"></textarea>
+        <p id="feedback-error" role="alert" hidden></p>
+        <button class="btn primary" data-i18n="sheet.save"></button>
+        <button class="btn ghost" type="button" id="feedback-dismiss"></button>
+      </form>
       <div id="sessions-list" class="cards"></div>
       <p id="sessions-empty" class="empty hidden" data-i18n="sessions.empty">Aucune séance enregistrée.</p>
     </section>
@@ -309,7 +328,7 @@
     <div id="replacement-options"></div>
   </dialog>
 
-  <script src="core.js?v=73"></script>
-  <script src="app.js?v=73"></script>
+  <script src="core.js?v=75"></script>
+  <script src="app.js?v=75"></script>
 </body>
 </html>
