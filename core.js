@@ -58,6 +58,7 @@ const core = (() => {
       'recap.roundRest': 'Repos entre tours',
       'recap.sequence': 'Ordre des exercices',
       'recap.edit': 'Modifier',
+      'recap.replace': 'Remplacer',
       'recap.regenerate': 'Régénérer',
       'recap.log': 'Enregistrer comme réalisée',
       'runner.start': 'Démarrer la séance',
@@ -197,6 +198,7 @@ const core = (() => {
       'recap.roundRest': 'Rest between rounds',
       'recap.sequence': 'Exercise order',
       'recap.edit': 'Edit',
+      'recap.replace': 'Replace',
       'recap.regenerate': 'Regenerate',
       'recap.log': 'Log as completed',
       'runner.start': 'Start workout',
@@ -824,6 +826,21 @@ const core = (() => {
     return orderSessionExercises(picked);
   }
 
+  function exerciseAlternatives({ params, exercises }, bank) {
+    const used = new Set(exercises.map(exercise => exercise.id));
+    return filterExercisesByEquipment(bank, params.equipment || [])
+      .filter(exercise => !used.has(exercise.id));
+  }
+
+  function replaceSessionExercise(session, bank, index, id) {
+    if (!Number.isInteger(index) || !session.exercises[index]) return session;
+    const replacement = exerciseAlternatives(session, bank).find(exercise => exercise.id === id);
+    if (!replacement) return session;
+    const exercises = [...session.exercises];
+    exercises[index] = replacement;
+    return { ...session, exercises };
+  }
+
   function summarizeGeneratedSession(params, exercises) {
     const { rounds, workTime, restTime, restBetweenRounds } = params;
     const exerciseCount = exercises.length;
@@ -1400,6 +1417,8 @@ const core = (() => {
     filterExercisesByEquipment,
     validateGeneratorParams,
     generateSessionExercises,
+    exerciseAlternatives,
+    replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
     summarizeGeneratedSession,
