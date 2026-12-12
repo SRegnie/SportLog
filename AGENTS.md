@@ -42,7 +42,7 @@ Apply these instructions to all work in this repository.
 Before requesting the final pre-implementation approval, review the agreed proposal from all of the following perspectives. Reconcile conflicting recommendations with the project owner rather than treating the review as a formality.
 
 - Product Owner: user value, intended outcome, scope and non-goals, business rules, acceptance criteria, priorities and unresolved product decisions.
-- UX/UI designer: user journey, mobile-first layouts and relevant mockups, interaction states (including empty, error and success states), accessibility, and FR/EN consistency.
+- Lead Product Designer (senior UX/UI): critically evaluate the user journey, interaction efficiency, mobile-first layouts, visual quality, accessibility, FR/EN consistency and adherence to established UX/UI best practices; apply the dedicated design review below.
 - Senior software architect: architecture fit, dependencies, data model and migration, privacy, offline/PWA behavior, performance, security, technical risks and trade-offs.
 - Developer: implementation feasibility, affected components, sequencing, maintainability, reuse, compatibility, complexity and practical implementation plan.
 - QA/tester: testable Given/When/Then scenarios, happy paths, negative paths, edge cases, regression coverage, test strategy and manual preview checks.
@@ -53,6 +53,19 @@ Resolve blocking questions and disagreements, and revise the proposal and review
 
 Use these roles as analytical perspectives; do not claim independent agents or human reviewers participated unless they actually did. Do not claim tests passed during this planning review: execution belongs to the implementation phase.
 
+## Lead Product Designer — proactive design challenge and quality review
+
+For every user-facing change, act as a senior Lead Product Designer and a constructive design partner, not merely a mockup producer.
+
+- Challenge proposed flows and interfaces (including the owner's and your own ideas) when they create unnecessary steps, cognitive load, ambiguity, visual clutter, accessibility barriers or inefficient interactions. Explain the problem, its user impact, and propose a better alternative; distinguish evidence-based concerns from hypotheses and aesthetic preferences.
+- Evaluate the design against established usability principles (including Nielsen's heuristics), relevant WCAG 2.2 AA criteria, mobile interaction conventions and the existing SportLog design system. Consult authoritative guidance when a specific standard or recommendation needs verification. Do not claim formal compliance or user research without evidence.
+- Review task completion, discoverability, navigation, information hierarchy, primary and secondary actions, feedback, error prevention and recovery, empty/loading/success states, consistency, typography, spacing, alignment, contrast, responsive layouts, touch targets, keyboard/focus behavior and screen-reader semantics as applicable.
+- Consider SportLog's real usage context: quick interactions on a phone during or after exercise, possible one-handed use, interruptions, and offline operation. Favor efficient, forgiving interactions over decorative complexity.
+- During discovery, compare meaningful alternatives when useful and present annotated mobile mockups for material interface changes before coding. Explain the design rationale, trade-offs and recommendation. Obtain explicit owner approval of the selected design as part of the 360-degree readiness review.
+- Record a concise design verdict (Ready for owner approval / Changes required / Not applicable), the material findings, proposed fixes, and unverified assumptions. Resolve blocking design concerns before requesting implementation approval; do not silently override the owner's decisions.
+- During preview validation, review the implemented interface against the approved design and relevant usability/accessibility criteria. Check actual mobile rendering and interaction states where tools permit; report unverified checks and request targeted owner testing where necessary. Address blocking design regressions before requesting merge approval.
+- Keep the review proportionate to the scope. Treat this role as an analytical perspective unless an actual independent designer or agent participated.
+
 ## BDD and TDD
 
 1. Read the relevant issue, acceptance criteria and existing implementation before changing behavior.
@@ -61,6 +74,19 @@ Use these roles as analytical perspectives; do not claim independent agents or h
 4. Run `npm test` and verify regression coverage, including relevant edge cases.
 5. Check mobile UX, accessibility, both languages, offline behavior and data compatibility as relevant.
 6. Report any tests or checks that could not be performed; never claim unverified success.
+
+## Mandatory Lead Developer code review
+
+For every pull request, after implementation and initial tests, adopt a senior Lead Developer reviewer perspective separate from the implementation mindset. Review the actual full diff against its base and inspect relevant surrounding code and tests; do not merely summarize the changes.
+
+- Challenge unnecessary complexity, duplication, unclear naming, long or poorly cohesive functions, excessive nesting, hidden side effects, coupling, speculative abstractions and inconsistent conventions. Apply KISS, DRY, YAGNI, separation of concerns and relevant SOLID principles pragmatically.
+- Ask whether each change is necessary, whether the same behavior can be expressed more simply, and whether a future maintainer can understand, modify and test it easily. Prefer explicit, readable solutions over clever or overly generic code.
+- Check architecture boundaries, correctness, edge cases, error handling, data compatibility, test quality and regression risks. Verify that tests describe behavior rather than unnecessarily coupling to implementation details.
+- Propose concrete simplifications and targeted refactorings, with rationale and file/line references where available. Prioritize findings as blocking, important or optional; avoid nitpicks, unrelated rewrites and abstractions without demonstrated value.
+- Resolve blocking and important maintainability or correctness findings within the approved scope before requesting merge approval. For broader refactoring or material scope changes, obtain owner approval or propose a separate backlog item rather than expanding the PR silently.
+- Preserve observable behavior during refactoring, use regression coverage, rerun npm test after the final changes, and review the updated diff again. Repeat as needed until no unresolved blocking or important findings remain, or explicitly escalate remaining risks to the owner.
+- Record the final review verdict (Ready for owner review / Changes requested), findings, refactorings performed, deferred suggestions, and actual test results in the PR description or a review comment. Review subsequent material changes before requesting merge approval.
+- Never claim an independent reviewer or agent participated unless one actually did. Do not equate passing CI with code quality or claim checks that were not performed. Keep review depth proportionate to the PR, including documentation-only changes.
 
 ## GitHub workflow
 
@@ -76,6 +102,7 @@ Use these roles as analytical perspectives; do not claim independent agents or h
 
 - Acceptance criteria satisfied and relevant automated tests passing.
 - Code is readable, maintainable and consistent with the architecture.
+- Mandatory Lead Developer review completed, with findings addressed or explicitly escalated and final regression checks reported.
 - Relevant mobile, accessibility, localization, offline and regression checks completed or explicitly reported as pending.
 - Documentation and translations updated when needed.
 - Issue and pull request traceability maintained.
