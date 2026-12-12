@@ -303,20 +303,33 @@ function renderGeneratedSession(focusIndex) {
     list.appendChild(row);
     if (!alternatives.length) return;
 
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', `${t('recap.replace')} ${name.textContent}`);
-    select.add(new Option(t('recap.replace'), ''));
-    for (const alternative of alternatives) {
-      select.add(new Option(alternative.label, alternative.id));
-    }
-    select.addEventListener('change', () => {
-      if (!select.value) return;
-      generatedSession = core.replaceSessionExercise(generatedSession, exercises, index, select.value);
+    const button = document.getElementById('replace-action').content.firstElementChild.cloneNode(true);
+    button.title = `${t('recap.replace')} ${name.textContent}`;
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => showReplacements(index, button.title, alternatives));
+    row.appendChild(button);
+  });
+  list.children[focusIndex]?.querySelector('button')?.focus();
+}
+
+function showReplacements(index, title, alternatives) {
+  const dialog = document.getElementById('replacement-dialog');
+  document.getElementById('replacement-title').textContent = title;
+  const options = document.getElementById('replacement-options');
+  options.replaceChildren();
+  for (const { id, label } of alternatives) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.textContent = label;
+    option.addEventListener('click', () => {
+      dialog.close();
+      generatedSession = core.replaceSessionExercise(generatedSession, exercises, index, id);
       renderGeneratedSession(index);
     });
-    row.appendChild(select);
-  });
-  list.children[focusIndex]?.querySelector('select')?.focus();
+    options.appendChild(option);
+  }
+  dialog.showModal();
+  options.scrollTop = 0;
 }
 
 function resetGeneratorView() {
