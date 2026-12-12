@@ -14,10 +14,11 @@ describe('feedback editor (#40)', () => {
       core, sessions, STORE_SESSIONS: 'history', feedbackId: 'a',
       readFeedback: () => ({ fatigue: 4 }),
       storage: { save() { throw new Error('quota'); } },
-      feedbackError: { hidden: true }, closeFeedback() { closed = true; },
+      feedbackError: { hidden: true, dataset: {} }, closeFeedback() { closed = true; },
       t: key => key
     };
-    vm.runInNewContext(source.slice(source.indexOf('function submitFeedback('), source.indexOf('\n}', source.indexOf('function submitFeedback(')) + 2), context);
+    const start = source.indexOf('function showFeedbackError(');
+    vm.runInNewContext(source.slice(start, source.indexOf('\nbuildFeedbackForm();', start)), context);
     context.submitFeedback({ preventDefault() {} });
     assert.equal(context.sessions, sessions);
     assert.equal(context.feedbackError.hidden, false);
@@ -26,5 +27,26 @@ describe('feedback editor (#40)', () => {
     context.submitFeedback({ preventDefault() {} });
     assert.equal(context.sessions[0].feedback.fatigue, 4);
     assert.equal(closed, true);
+  });
+});
+
+describe('guided workout completion (#40)', () => {
+  it('Given a failed workout write, when retry succeeds, then only the logged workout opens for feedback', () => {
+    const workout = { id: 'run' };
+    const opened = [];
+    const context = {
+      sessions: [], sessionRunId: 'run',
+      saveCompletedSession: () => false,
+      renderSessionRunner() {},
+      closeSessionRunner() { context.sessionRunId = null; },
+      openFeedback(session, completed) { opened.push([session, completed]); }
+    };
+    const start = source.indexOf('function finishSessionRunner(');
+    vm.runInNewContext(source.slice(start, source.indexOf('function tickSessionRunner(', start)), context);
+    context.finishSessionRunner();
+    assert.deepEqual(opened, []);
+    context.saveCompletedSession = () => { context.sessions.push(workout); return true; };
+    context.finishSessionRunner();
+    assert.deepEqual(opened, [[workout, true]]);
   });
 });

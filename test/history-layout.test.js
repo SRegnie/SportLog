@@ -12,7 +12,7 @@ function renderHistory(lang, feedback) {
   const start = source.indexOf('function renderSessions() {');
   const end = source.indexOf('\nfunction buildGroup(', start);
   const sessions = [
-    { feedback, id: "a", number: 28, date: '2026-12-12', rounds: 4, duration: 24, workTime: 30, restTime: 15, exercises: ['a'], source: { type: 'saved', id: 'template', number: 14 } },
+    { feedback, id: 'a', number: 28, date: '2026-12-12', rounds: 4, duration: 24, workTime: 30, restTime: 15, exercises: ['a'], source: { type: 'saved', id: 'template', number: 14 } },
     { id: 'b', number: 27, date: '2026-12-11', rounds: 3, duration: 18, workTime: 30, restTime: 10, exercises: ['a'], source: { type: 'random' } },
   ];
   vm.runInNewContext(source.slice(start, end) + '\nrenderSessions();', {
