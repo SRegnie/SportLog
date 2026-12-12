@@ -71,7 +71,34 @@ const core = (() => {
       'runner.abandon': 'Abandonner',
       'runner.confirm': 'Abandonner cette séance sans l’enregistrer ?',
       'runner.done': 'Séance terminée',
-      'runner.history': 'Voir l’historique',
+      'feedback.more': 'Voir le commentaire',
+      'feedback.add': 'Ajouter mon ressenti',
+      'feedback.edit': 'Modifier mon ressenti',
+      'feedback.skip': 'Passer',
+      'feedback.hint': 'Tout est facultatif. De 1 (faible) à 5 (élevé). Appuyez à nouveau pour effacer une réponse.',
+      'feedback.difficulty': 'Difficulté',
+      'feedback.fatigue': 'Fatigue',
+      'feedback.satisfaction': 'Satisfaction',
+      'feedback.pain': 'Douleur',
+      'feedback.yes': 'Oui',
+      'feedback.no': 'Non',
+      'feedback.zones': 'Zones douloureuses',
+      'feedback.intensity': 'Intensité globale',
+      'feedback.comment': 'Commentaire (1 000 caractères max.)',
+      'feedback.invalid': 'Vérifiez vos réponses.',
+      'feedback.neck': 'Cou',
+      'feedback.shoulders': 'Épaules',
+      'feedback.arms': 'Bras',
+      'feedback.wristsHands': 'Poignets et mains',
+      'feedback.back': 'Dos',
+      'feedback.lowerBack': 'Bas du dos',
+      'feedback.abdomen': 'Abdomen',
+      'feedback.hipsGlutes': 'Hanches et fessiers',
+      'feedback.thighs': 'Cuisses',
+      'feedback.knees': 'Genoux',
+      'feedback.calves': 'Mollets',
+      'feedback.anklesFeet': 'Chevilles et pieds',
+      'feedback.other': 'Autre',
       'runner.saveError': 'Enregistrement impossible. Réessayer.',
       'runner.retry': 'Réessayer',
       'recap.back': 'Revenir aux réglages de la séance',
@@ -217,7 +244,34 @@ const core = (() => {
       'runner.abandon': 'Abandon workout',
       'runner.confirm': 'Abandon this workout without logging it?',
       'runner.done': 'Workout complete',
-      'runner.history': 'View history',
+      'feedback.more': 'View comment',
+      'feedback.add': 'Add feedback',
+      'feedback.edit': 'Edit feedback',
+      'feedback.skip': 'Skip',
+      'feedback.hint': 'All fields are optional. Rate from 1 (low) to 5 (high). Tap again to clear an answer.',
+      'feedback.difficulty': 'Difficulty',
+      'feedback.fatigue': 'Fatigue',
+      'feedback.satisfaction': 'Satisfaction',
+      'feedback.pain': 'Pain',
+      'feedback.yes': 'Yes',
+      'feedback.no': 'No',
+      'feedback.zones': 'Pain areas',
+      'feedback.intensity': 'Overall intensity',
+      'feedback.comment': 'Comment (1,000 characters max.)',
+      'feedback.invalid': 'Check your answers.',
+      'feedback.neck': 'Neck',
+      'feedback.shoulders': 'Shoulders',
+      'feedback.arms': 'Arms',
+      'feedback.wristsHands': 'Wrists and hands',
+      'feedback.back': 'Back',
+      'feedback.lowerBack': 'Lower back',
+      'feedback.abdomen': 'Abdomen',
+      'feedback.hipsGlutes': 'Hips and glutes',
+      'feedback.thighs': 'Thighs',
+      'feedback.knees': 'Knees',
+      'feedback.calves': 'Calves',
+      'feedback.anklesFeet': 'Ankles and feet',
+      'feedback.other': 'Other',
       'runner.saveError': 'Unable to save. Try again.',
       'runner.retry': 'Try again',
       'recap.back': 'Back to workout settings',
@@ -596,6 +650,55 @@ const core = (() => {
 
   function updateSession(sessions, id, payload) {
     return sessions.map((s) => (s.id === id ? { id, ...payload } : s));
+  }
+
+  const FEEDBACK_ZONES = ['neck', 'shoulders', 'arms', 'wristsHands', 'back', 'lowerBack', 'abdomen', 'hipsGlutes', 'thighs', 'knees', 'calves', 'anklesFeet', 'other'];
+  const FEEDBACK_RATINGS = ['difficulty', 'fatigue', 'satisfaction'];
+  const validRating = value => Number.isInteger(value) && value >= 1 && value <= 5;
+
+  function normalizeSessionFeedback(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    const feedback = {};
+    for (const key of FEEDBACK_RATINGS) {
+      if (input[key] === undefined) continue;
+      if (!validRating(input[key])) return null;
+      feedback[key] = input[key];
+    }
+    if (input.pain !== undefined) {
+      const pain = input.pain;
+      if (!pain || typeof pain !== 'object' || Array.isArray(pain)) return null;
+      if (pain.present !== undefined && typeof pain.present !== 'boolean') return null;
+      if (pain.present !== undefined) feedback.pain = { present: pain.present };
+      if (pain.present === true) {
+        if (pain.zones !== undefined) {
+          if (!Array.isArray(pain.zones) || pain.zones.some(zone => !FEEDBACK_ZONES.includes(zone))) return null;
+          if (pain.zones.length) feedback.pain.zones = [...new Set(pain.zones)];
+        }
+        if (pain.intensity !== undefined) {
+          if (!validRating(pain.intensity)) return null;
+          feedback.pain.intensity = pain.intensity;
+        }
+      }
+    }
+    if (input.comment !== undefined) {
+      if (typeof input.comment !== 'string' || input.comment.length > 1000) return null;
+      if (input.comment.trim()) feedback.comment = input.comment.trim();
+    }
+    return feedback;
+  }
+
+  function saveSessionFeedback(sessions, id, input) {
+    const feedback = normalizeSessionFeedback(input);
+    if (!feedback) return { sessions, error: 'INVALID_FEEDBACK' };
+    if (!sessions.some(session => session.id === id)) return { sessions, error: 'UNKNOWN_SESSION' };
+    return {
+      sessions: sessions.map(session => {
+        if (session.id !== id) return session;
+        const { feedback: previous, ...rest } = session;
+        return Object.keys(feedback).length ? { ...rest, feedback } : rest;
+      }),
+      error: null,
+    };
   }
 
   function deleteSession(sessions, id) {
@@ -1489,6 +1592,9 @@ const core = (() => {
     nextSessionNumber,
     addSession,
     updateSession,
+    FEEDBACK_ZONES,
+    FEEDBACK_RATINGS,
+    saveSessionFeedback,
     deleteSession,
     sortSessions,
     normalizeExercises,
