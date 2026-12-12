@@ -12,7 +12,7 @@ describe('saved workouts (#38)', () => {
     const history = [];
     const workout = prepared();
     const saved = core.savePreparedSession([], workout, 'draft-1');
-    assert.deepEqual(saved, [{ id: 'draft-1', ...workout }]);
+    assert.deepEqual(saved, [{ id: 'draft-1', number: 1, ...workout }]);
     workout.params.equipment.push('mat');
     workout.exercises[0].name = 'Changed';
     assert.deepEqual(saved[0].params.equipment, []);
@@ -37,5 +37,30 @@ describe('saved workouts (#38)', () => {
     const saved = core.savePreparedSession(core.savePreparedSession([], prepared(), 'a'), prepared(), 'b');
     assert.deepEqual(core.removePreparedSession(saved, 'a').map(item => item.id), ['b']);
     assert.equal(saved.length, 2);
+  });
+});
+
+describe('saved workout numbering', () => {
+  it('Given legacy saved workouts, when numbered, then their order and data are preserved', () => {
+    const legacy = [{ id: 'a', ...prepared() }, { id: 'b', ...prepared() }];
+    const numbered = core.numberPreparedSessions(legacy);
+    assert.deepEqual(numbered.map(item => item.number), [1, 2]);
+    assert.deepEqual(numbered.map(({ number, ...item }) => item), legacy);
+    assert.equal(legacy[0].number, undefined);
+  });
+
+  it('Given numbered workouts, when a workout is removed and another saved, then remaining numbers are stable and distinct', () => {
+    let saved = core.savePreparedSession([], prepared(), 'a');
+    saved = core.savePreparedSession(saved, prepared(), 'b');
+    saved = core.removePreparedSession(saved, 'a');
+    saved = core.savePreparedSession(saved, prepared(), 'c');
+    assert.deepEqual(saved.map(item => item.number), [2, 3]);
+    assert.deepEqual(core.numberPreparedSessions(JSON.parse(JSON.stringify(saved))), saved);
+  });
+
+  it('Given a saved workout number, when its summary is translated, then both languages display the number', () => {
+    for (const lang of ['fr', 'en']) {
+      assert.match(core.translate(lang, 'prepared.summary', { number: 7, style: 'Full body', count: 8, duration: '24 min' }), /^#7 /);
+    }
   });
 });
