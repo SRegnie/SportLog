@@ -181,6 +181,7 @@ main {
 .card-title { font-size: 1.125rem; font-weight: 700; }
 
 .card-date { color: var(--text-dim); font-size: 0.875rem; }
+.card-number { color: var(--text-dim); font-size: 0.875rem; flex-shrink: 0; margin-inline-start: 0.5rem; }
 
 .card-stats {
   display: flex;
