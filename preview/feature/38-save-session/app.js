@@ -577,8 +577,8 @@ function renderSessions() {
       .join('');
     card.innerHTML = `
       <div class="card-header">
-        <h3 class="card-title">${t('sessions.title', { number: s.number })}</h3>
-        <span class="card-date">${core.formatDate(s.date, lang)}</span>
+        <h3 class="card-title">${core.formatDate(s.date, lang)}</h3>
+        <span class="card-number" aria-label="${t('sessions.title', { number: s.number })}">#${s.number}</span>
       </div>
       <div class="card-stats">
         ${sourceLabel ? `<span class="stat"><b>${sourceLabel}</b></span>` : ''}
