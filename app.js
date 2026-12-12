@@ -269,9 +269,12 @@ function applySessionPreset(id) {
   updateEquipmentSummary();
 }
 
-function renderGeneratedSession() {
-  const { params, exercises } = generatedSession;
-  const summary = core.summarizeGeneratedSession(params, exercises);
+function renderGeneratedSession(focusIndex) {
+  const { params } = generatedSession;
+  const summary = core.summarizeGeneratedSession(params, generatedSession.exercises);
+  const alternatives = core.exerciseAlternatives(generatedSession, exercises)
+    .map(exercise => ({ id: exercise.id, label: core.exerciseLabel(exercise, lang) }))
+    .sort((a, b) => a.label.localeCompare(b.label, lang));
   document.getElementById('generator-form').classList.add('hidden');
   document.getElementById('generator-result').classList.remove('hidden');
   document.getElementById('gen-style-label').textContent = core.styleLabel(params.style, lang);
@@ -298,7 +301,22 @@ function renderGeneratedSession() {
     category.textContent = core.categoryLabel(ex.category, lang);
     row.append(order, name, category);
     list.appendChild(row);
+    if (!alternatives.length) return;
+
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `${t('recap.replace')} ${name.textContent}`);
+    select.add(new Option(t('recap.replace'), ''));
+    for (const alternative of alternatives) {
+      select.add(new Option(alternative.label, alternative.id));
+    }
+    select.addEventListener('change', () => {
+      if (!select.value) return;
+      generatedSession = core.replaceSessionExercise(generatedSession, exercises, index, select.value);
+      renderGeneratedSession(index);
+    });
+    row.appendChild(select);
   });
+  list.children[focusIndex]?.querySelector('select')?.focus();
 }
 
 function resetGeneratorView() {

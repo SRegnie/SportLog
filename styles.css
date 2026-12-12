@@ -562,12 +562,15 @@ h2 {
 }
 
 .generated-exercise {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0;
   min-height: 2.75rem;
 }
+
+.generated-exercise select { appearance: auto; min-width: 0; flex-basis: 100%; }
 
 .generated-exercise + .generated-exercise {
   border-top: 1px solid var(--border);
