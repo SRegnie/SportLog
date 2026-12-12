@@ -1312,7 +1312,8 @@ function buildThemeOptions() {
     option.setAttribute('aria-checked', String(theme.id === themeId));
     const label = document.createElement('span');
     label.className = 'theme-label';
-    label.textContent = theme.label;
+    label.dataset.i18n = theme.labelKey;
+    label.textContent = t(theme.labelKey);
     const swatches = document.createElement('span');
     swatches.className = 'theme-swatch';
     swatches.setAttribute('aria-hidden', 'true');

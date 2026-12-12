@@ -1606,13 +1606,20 @@ describe('themes', () => {
     '--font',
   ];
 
-  it('offers exactly 5 themes, each with an id, a French label and a theme color', () => {
+  it('translates every theme option in both supported languages', () => {
+    const options = [core.AUTO_THEME, ...Object.values(core.THEMES)];
+    const labels = (lang) => options.map(theme => core.translate(lang, theme.labelKey));
+    assert.deepEqual(labels('en'), ['Auto', 'Dark', 'Light', 'Paper', 'High Contrast', 'Aurora']);
+    assert.deepEqual(labels('fr'), ['Auto', 'Nuit', 'Clair', 'Papier', 'Contraste', 'Aurore']);
+  });
+
+  it('offers exactly 5 themes, each with an id, a translation key and a theme color', () => {
     if (!core) return notImplemented();
     const themes = Object.values(core.THEMES);
     assert.equal(themes.length, 5);
     for (const theme of themes) {
       assert.equal(typeof theme.id, 'string');
-      assert.ok(theme.label.length > 0);
+      assert.equal(theme.labelKey, `themeSheet.${theme.id}`);
       assert.ok(/^#[0-9a-f]{6}$/i.test(theme.themeColor));
     }
   });
@@ -1728,7 +1735,7 @@ describe('themes', () => {
 describe('automatic theme following the system', () => {
   it('offers an Auto option alongside the 5 themes', () => {
     if (!core) return notImplemented();
-    assert.deepEqual(core.AUTO_THEME, { id: 'auto', label: 'Auto' });
+    assert.deepEqual(core.AUTO_THEME, { id: 'auto', labelKey: 'themeSheet.auto' });
     assert.ok(!Object.prototype.hasOwnProperty.call(core.THEMES, 'auto'));
   });
 

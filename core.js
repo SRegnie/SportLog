@@ -196,6 +196,12 @@ const core = (() => {
       'aria.timerWork': 'Temps de travail en secondes',
       'aria.theme': 'Choisir un thème',
       'themeSheet.title': 'Thème',
+      'themeSheet.auto': 'Auto',
+      'themeSheet.nuit': 'Nuit',
+      'themeSheet.clair': 'Clair',
+      'themeSheet.papier': 'Papier',
+      'themeSheet.contraste': 'Contraste',
+      'themeSheet.aurore': 'Aurore',
     },
     en: {
       'app.subtitle': 'Circuit training',
@@ -369,6 +375,12 @@ const core = (() => {
       'aria.timerWork': 'Work time in seconds',
       'aria.theme': 'Choose a theme',
       'themeSheet.title': 'Theme',
+      'themeSheet.auto': 'Auto',
+      'themeSheet.nuit': 'Dark',
+      'themeSheet.clair': 'Light',
+      'themeSheet.papier': 'Paper',
+      'themeSheet.contraste': 'High Contrast',
+      'themeSheet.aurore': 'Aurora',
     },
   };
 
@@ -1089,7 +1101,7 @@ const core = (() => {
   const THEMES = {
     nuit: {
       id: 'nuit',
-      label: 'Nuit',
+      labelKey: 'themeSheet.nuit',
       themeColor: '#0f172a',
       variables: {
         '--bg': '#0f172a',
@@ -1107,7 +1119,7 @@ const core = (() => {
     },
     clair: {
       id: 'clair',
-      label: 'Clair',
+      labelKey: 'themeSheet.clair',
       themeColor: '#f8fafc',
       variables: {
         '--bg': '#f8fafc',
@@ -1125,7 +1137,7 @@ const core = (() => {
     },
     papier: {
       id: 'papier',
-      label: 'Papier',
+      labelKey: 'themeSheet.papier',
       themeColor: '#f5efe4',
       variables: {
         '--bg': '#f5efe4',
@@ -1143,7 +1155,7 @@ const core = (() => {
     },
     contraste: {
       id: 'contraste',
-      label: 'Contraste',
+      labelKey: 'themeSheet.contraste',
       themeColor: '#000000',
       variables: {
         '--bg': '#000000',
@@ -1161,7 +1173,7 @@ const core = (() => {
     },
     aurore: {
       id: 'aurore',
-      label: 'Aurore',
+      labelKey: 'themeSheet.aurore',
       themeColor: '#17122b',
       variables: {
         '--bg': '#17122b',
@@ -1181,7 +1193,7 @@ const core = (() => {
 
   const DEFAULT_THEME_ID = 'nuit';
 
-  const AUTO_THEME = { id: 'auto', label: 'Auto' };
+  const AUTO_THEME = { id: 'auto', labelKey: 'themeSheet.auto' };
 
   const AUTO_SCHEME_THEMES = {
     light: 'clair',
