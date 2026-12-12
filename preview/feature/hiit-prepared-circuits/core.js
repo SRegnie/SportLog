@@ -112,6 +112,8 @@ const core = (() => {
       'stats.restRounds': 'repos tours',
       'sessions.empty': 'Aucune séance enregistrée.',
       'sessions.title': 'Séance #{number}',
+      'prepared.hiit': 'HIIT #{number}',
+      'prepared.video': 'Tabata sans matériel · 12 min',
       'sessions.sourceSaved': 'Séance #{number}',
       'sessions.sourceRandom': 'Aléatoire',
       'sessions.exerciseDeleted': '(supprimé)',
@@ -291,6 +293,8 @@ const core = (() => {
       'stats.restRounds': 'rest between rounds',
       'sessions.empty': 'No workouts logged yet.',
       'sessions.title': 'Workout #{number}',
+      'prepared.hiit': 'HIIT #{number}',
+      'prepared.video': 'No-equipment Tabata · 12 min',
       'sessions.sourceSaved': 'Workout #{number}',
       'sessions.sourceRandom': 'Random',
       'sessions.exerciseDeleted': '(deleted)',
@@ -1003,6 +1007,139 @@ const core = (() => {
     return { ...session, exercises };
   }
 
+  const HIIT_CIRCUITS = {
+    1: [
+      ["Rameur", "Rowing machine", "Cardio / conditionnement"],
+      ["Squats, squats sautés", "Squats / jump squats", "Quadriceps"],
+      ["Touché épaule sur tapis / army / burpees", "Shoulder taps on mat / commando plank / burpees", "Complets / full body"],
+      ["Mountain climbers face / genou coude", "Mountain climbers straight / knee to elbow", "Abdominaux / sangle abdominale"],
+      ["Rowing haltère droite", "Right dumbbell row", "Dos / dorsaux"],
+      ["Fentes / fentes sautées", "Lunges / jump lunges", "Quadriceps"],
+      ["Rowing haltère gauche", "Left dumbbell row", "Dos / dorsaux"],
+      ["Curl biceps élastique + côté", "Band biceps curl + side raise", "Biceps"],
+      ["Dips sur banc", "Bench dips", "Triceps"],
+    ],
+    2: [
+      ["Jumping jack squat", "Squat jacks", "Cardio / conditionnement"],
+      ["Pompes / Planche army", "Push-ups / commando plank", "Pectoraux"],
+      ["Chaise", "Wall sit", "Quadriceps"],
+      ["Curl biceps élastique + côté", "Band biceps curl + side raise", "Biceps"],
+      ["Dips sur banc / sur poignées", "Bench dips / dips on handles", "Triceps"],
+      ["Russian twist / Sit up / Mountain climbers", "Russian twists / sit-ups / mountain climbers", "Abdominaux / sangle abdominale"],
+      ["Corde à sauter / Sprint sur place", "Jump rope / sprint in place", "Cardio / conditionnement"],
+      ["Gainage planche ou dos", "Plank or reverse plank", "Abdominaux / sangle abdominale"],
+    ],
+    4: [
+      ["Rameur", "Rowing machine", "Cardio / conditionnement"],
+      ["Sautiller sur place jambes largeur d'épaule", "Hop in place with feet shoulder-width apart", "Cardio / conditionnement"],
+      ["Planche touche épaule droite gauche pompe / army", "Plank with alternating shoulder taps and push-up / commando plank", "Complets / full body"],
+      ["Saut devant squat et reviens vite", "Jump forward, squat and return quickly", "Quadriceps"],
+      ["Abdos sol / Mountain climbers", "Floor abs / mountain climbers", "Abdominaux / sangle abdominale"],
+      ["Fentes / Fentes sautées", "Lunges / jump lunges", "Quadriceps"],
+      ["Curl biceps", "Biceps curls", "Biceps"],
+      ["Burpees / Dips banc", "Burpees / bench dips", "Complets / full body"],
+    ],
+    5: [
+      ["Burpees", "Burpees", "Complets / full body"],
+      ["Saut devant squat et reviens vite", "Jump forward, squat and return quickly", "Quadriceps"],
+      ["Pompes ?", "Push-ups?", "Pectoraux"],
+      ["Superman", "Superman", "Dos / dorsaux"],
+      ["Fentes / fentes sautées", "Lunges / jump lunges", "Quadriceps"],
+      ["Pas chassé avec élastique (3 à gauche, 3 à droite)", "Banded side steps (3 left, 3 right)", "Fessiers"],
+      ["Montées de genou sur place", "High knees in place", "Cardio / conditionnement"],
+      ["Montée genou droit bras et inversement avec petites haltères", "Alternate knee and opposite arm raises with light dumbbells", "Cardio / conditionnement"],
+    ],
+    6: [
+      ["Corde à sauter / Shadow boxing", "Jump rope / shadow boxing", "Cardio / conditionnement"],
+      ["Talons fesses / + cercles épaules", "Butt kicks / add shoulder circles", "Cardio / conditionnement"],
+      ["Montée de genou", "High knees", "Cardio / conditionnement"],
+      ["Planche / + touche épaule", "Plank / add shoulder taps", "Abdominaux / sangle abdominale"],
+      ["Hip thrust avec maintien", "Hip thrust with hold", "Fessiers"],
+      ["Équilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Épaules", "Shoulders", "Épaules"],
+      ["Curl biceps avec élastique", "Band biceps curls", "Biceps"],
+    ],
+    7: [
+      ["Jumping jacks", "Jumping jacks", "Cardio / conditionnement"],
+      ["Fentes avant", "Forward lunges", "Quadriceps"],
+      ["Planche / Planche touché épaule / Burpee walk", "Plank / shoulder taps / burpee walk", "Complets / full body"],
+      ["Mountain climbers / Ouverture jambe vers extérieur à 4 pattes", "Mountain climbers / quadruped hip abduction", "Abdominaux / sangle abdominale"],
+      ["Levé de bassin au sol / Gainage dos", "Glute bridge / reverse plank", "Fessiers"],
+      ["Equilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Epaules", "Shoulders", "Épaules"],
+      ["Dips sur banc", "Bench dips", "Triceps"],
+    ],
+    8: [
+      ["Jumping jacks", "Jumping jacks", "Cardio / conditionnement"],
+      ["Pompes genou / rapprochées", "Knee push-ups / close-grip push-ups", "Pectoraux"],
+      ["Équilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Saut devant squat et reviens vite", "Jump forward, squat and return quickly", "Quadriceps"],
+      ["Levé de jambes / planche dos", "Leg raises / reverse plank", "Abdominaux / sangle abdominale"],
+      ["Épaules touche mains au-dessus tête", "Overhead hand taps", "Épaules"],
+      ["Curl biceps alternés", "Alternating biceps curls", "Biceps"],
+      ["Rowing haltère droite", "Right dumbbell row", "Dos / dorsaux"],
+      ["Rowing haltère gauche", "Left dumbbell row", "Dos / dorsaux"],
+    ],
+    9: [
+      ["Jumping jacks", "Jumping jacks", "Cardio / conditionnement"],
+      ["Squats", "Squats", "Quadriceps"],
+      ["Planche", "Plank", "Abdominaux / sangle abdominale"],
+      ["Mountain Climbers", "Mountain climbers", "Cardio / conditionnement"],
+      ["Hip thrust", "Hip thrust", "Fessiers"],
+      ["Équilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Épaules", "Shoulders", "Épaules"],
+      ["Pompes rapprochées triceps", "Close-grip triceps push-ups", "Triceps"],
+    ],
+    10: [
+      ["Jumping jacks", "Jumping jacks", "Cardio / conditionnement"],
+      ["Pompes genou / rapprochées", "Knee push-ups / close-grip push-ups", "Pectoraux"],
+      ["Équilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Squats ou Fentes", "Squats or lunges", "Quadriceps"],
+      ["Planche", "Plank", "Abdominaux / sangle abdominale"],
+      ["Levé de jambes / planche dos", "Leg raises / reverse plank", "Abdominaux / sangle abdominale"],
+      ["Épaules", "Shoulders", "Épaules"],
+      ["Dips sur banc", "Bench dips", "Triceps"],
+    ],
+    11: [
+      ["Tirage horizontal largeur d’épaules", "Shoulder-width horizontal row", "Dos / dorsaux"],
+      ["Montée bras écartées largeur d’épaules", "Shoulder-width arm raises", "Épaules"],
+      ["Tirage horizontal largeur d’épaules au-dessus de la tête", "Overhead shoulder-width horizontal pull", "Dos / dorsaux"],
+      ["Montée bras touche au-dessus de la tête", "Arm raises with overhead hand tap", "Épaules"],
+      ["Équilibre sur un pied", "Single-leg balance", "Complets / full body"],
+      ["Extension vers l’extérieur sur un pied (alterner 2 côtés)", "Single-leg outward extension (alternate sides)", "Épaules"],
+      ["Planche dynamique vers avant", "Forward rocking plank", "Abdominaux / sangle abdominale"],
+      ["Hip thrust", "Hip thrust", "Fessiers"],
+    ],
+    12: [
+      ["Jumping jack", "Jumping jack", "Cardio / conditionnement"],
+      ["Épaules", "Shoulders", "Épaules"],
+      ["Fentes", "Lunges", "Quadriceps"],
+      ["Planche / Côté", "Plank / side plank", "Abdominaux / sangle abdominale"],
+      ["Pompes / Planche army", "Push-ups / commando plank", "Pectoraux"],
+      ["Russian twist / Sit up / Mountain climbers", "Russian twists / sit-ups / mountain climbers", "Abdominaux / sangle abdominale"],
+      ["Curl biceps élastique + côté", "Band biceps curl + side raise", "Biceps"],
+      ["Dips sur banc / sur poignées", "Bench dips / dips on handles", "Triceps"],
+    ],
+  };
+
+  function hiitPresets() {
+    const circuits = Object.entries(HIIT_CIRCUITS).map(([key, rows]) => {
+      const id = 'hiit-' + key;
+      const exercises = rows.map(([name, nameEn, category], index) => ({
+        id: id + '-' + index, name, nameEn, category,
+      }));
+      return {
+        id, number: Number(key), preset: true, exercises,
+        params: {
+          style: 'full', equipment: [], exerciseCount: exercises.length,
+          rounds: 3, workTime: 25, restTime: 10, restBetweenRounds: 60,
+        },
+      };
+    });
+    circuits.push({ id: 'hiit-3', number: 3, preset: true, video: 'https://youtu.be/ttkq49P_7ds' });
+    return circuits.sort((a, b) => a.number - b.number);
+  }
+
   function copyPreparedSession({ params, exercises }) {
     return JSON.parse(JSON.stringify({ params, exercises }));
   }
@@ -1023,7 +1160,9 @@ const core = (() => {
 
   function restorePreparedSession(saved, id) {
     const session = numberPreparedSessions(saved).find(item => item.id === id);
-    return session ? { ...copyPreparedSession(session), source: { type: 'saved', id: session.id, number: session.number } } : null;
+    if (!session || session.video) return null;
+    const type = session.preset ? 'hiit' : 'saved';
+    return { ...copyPreparedSession(session), source: { type, id: session.id, number: session.number } };
   }
 
   function removePreparedSession(saved, id) {
@@ -1387,6 +1526,9 @@ const core = (() => {
 
   function sessionSourceLabel(session, lang) {
     const source = session.source;
+    if (source?.type === 'hiit' && Number.isSafeInteger(source.number)) {
+      return translate(lang, 'prepared.hiit', { number: source.number });
+    }
     if (source?.type === 'saved' && Number.isSafeInteger(source.number) && source.number > 0) {
       return translate(lang, 'sessions.sourceSaved', { number: source.number });
     }
@@ -1623,6 +1765,7 @@ const core = (() => {
     replaceSessionExercise,
     orderSessionExercises,
     muscleFamilyOf,
+    hiitPresets,
     numberPreparedSessions,
     savePreparedSession,
     restorePreparedSession,
