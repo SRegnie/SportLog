@@ -354,7 +354,7 @@ function saveGeneratedForLater() {
   if (!generatedSession || sessionTimer) return;
   if (!persistPreparedSessions(core.savePreparedSession(preparedSessions, generatedSession, uid()))) return;
   resetGeneratorView();
-  document.querySelector('#prepared-list button')?.focus();
+  document.querySelector('#prepared-list details:last-child summary')?.focus();
   showToast(t('prepared.saved'));
 }
 
@@ -365,10 +365,18 @@ function renderPreparedSessions() {
   list.replaceChildren();
   for (const item of preparedSessions) {
     const summary = core.summarizeGeneratedSession(item.params, item.exercises);
-    const card = document.createElement('article');
-    card.className = 'card';
-    const title = document.createElement('h3');
-    title.textContent = core.styleLabel(item.params.style, lang) + ' · ' + core.formatRest(summary.totalSeconds);
+    const card = document.createElement('details');
+    card.className = 'card saved-workout';
+    const title = document.createElement('summary');
+    const label = document.createElement('span');
+    label.textContent = t('prepared.summary', {
+      style: core.styleLabel(item.params.style, lang),
+      count: summary.exerciseCount,
+      duration: core.formatRest(summary.totalSeconds),
+    });
+    title.append(label);
+    const detail = document.createElement('div');
+    detail.className = 'saved-workout-detail';
     const sequence = document.createElement('p');
     sequence.textContent = item.exercises.map(ex => core.exerciseLabel(ex, lang)).join(' · ');
     const actions = document.createElement('div');
@@ -394,10 +402,11 @@ function renderPreparedSessions() {
     remove.addEventListener('click', () => {
       if (!persistPreparedSessions(core.removePreparedSession(preparedSessions, item.id))) return;
       renderPreparedSessions();
-      (list.querySelector('button') || document.getElementById('g-session-preset')).focus();
+      (list.querySelector('summary') || document.getElementById('g-session-preset')).focus();
     });
     actions.append(open, remove);
-    card.append(title, sequence, actions);
+    detail.append(sequence);
+    card.append(title, detail, actions);
     list.appendChild(card);
   }
 }

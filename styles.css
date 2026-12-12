@@ -1034,3 +1034,41 @@ h2 {
 .session-runner[data-phase="roundRest"] .runner-clock { color: var(--accent); }
 .runner-clock.flash { color: var(--accent); }
 .runner-abandon { width: 100%; margin-top: 0.75rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+/* Compact saved workout disclosure */
+#prepared-section { margin-top: 1rem; }
+#prepared-title { font-size: 1rem; margin: 0 0 0.5rem; }
+.saved-workout.card { padding: 0; }
+.saved-workout > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  cursor: pointer;
+  list-style: none;
+}
+.saved-workout > summary::-webkit-details-marker { display: none; }
+.saved-workout > summary span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.saved-workout > summary::after {
+  content: '';
+  flex: 0 0 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 0.2rem;
+}
+.saved-workout[open] > summary::after { transform: rotate(225deg); }
+.saved-workout > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: var(--radius); }
+.saved-workout-detail { padding: 0 0.8rem 0.5rem; overflow-wrap: anywhere; }
+.saved-workout-detail p { margin: 0; font-size: 0.875rem; }
+.saved-workout > .recap-actions { padding: 0 0.8rem 0.8rem; }
