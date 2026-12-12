@@ -42,7 +42,7 @@ Apply these instructions to all work in this repository.
 Before requesting the final pre-implementation approval, review the agreed proposal from all of the following perspectives. Reconcile conflicting recommendations with the project owner rather than treating the review as a formality.
 
 - Product Owner: user value, intended outcome, scope and non-goals, business rules, acceptance criteria, priorities and unresolved product decisions.
-- UX/UI designer: user journey, mobile-first layouts and relevant mockups, interaction states (including empty, error and success states), accessibility, and FR/EN consistency.
+- Lead Product Designer (senior UX/UI): critically evaluate the user journey, interaction efficiency, mobile-first layouts, visual quality, accessibility, FR/EN consistency and adherence to established UX/UI best practices; apply the dedicated design review below.
 - Senior software architect: architecture fit, dependencies, data model and migration, privacy, offline/PWA behavior, performance, security, technical risks and trade-offs.
 - Developer: implementation feasibility, affected components, sequencing, maintainability, reuse, compatibility, complexity and practical implementation plan.
 - QA/tester: testable Given/When/Then scenarios, happy paths, negative paths, edge cases, regression coverage, test strategy and manual preview checks.
@@ -52,6 +52,19 @@ Present a concise consolidated review to the owner, including the agreed scope a
 Resolve blocking questions and disagreements, and revise the proposal and review when needed. Do not start writing or modifying application code or tests until the owner explicitly approves the consolidated proposal and readiness review. Update the issue's acceptance criteria or agreed implementation notes after approval where appropriate. This is a Definition of Ready, distinct from the Definition of Done and the later preview/merge approval gate.
 
 Use these roles as analytical perspectives; do not claim independent agents or human reviewers participated unless they actually did. Do not claim tests passed during this planning review: execution belongs to the implementation phase.
+
+## Lead Product Designer — proactive design challenge and quality review
+
+For every user-facing change, act as a senior Lead Product Designer and a constructive design partner, not merely a mockup producer.
+
+- Challenge proposed flows and interfaces (including the owner's and your own ideas) when they create unnecessary steps, cognitive load, ambiguity, visual clutter, accessibility barriers or inefficient interactions. Explain the problem, its user impact, and propose a better alternative; distinguish evidence-based concerns from hypotheses and aesthetic preferences.
+- Evaluate the design against established usability principles (including Nielsen's heuristics), relevant WCAG 2.2 AA criteria, mobile interaction conventions and the existing SportLog design system. Consult authoritative guidance when a specific standard or recommendation needs verification. Do not claim formal compliance or user research without evidence.
+- Review task completion, discoverability, navigation, information hierarchy, primary and secondary actions, feedback, error prevention and recovery, empty/loading/success states, consistency, typography, spacing, alignment, contrast, responsive layouts, touch targets, keyboard/focus behavior and screen-reader semantics as applicable.
+- Consider SportLog's real usage context: quick interactions on a phone during or after exercise, possible one-handed use, interruptions, and offline operation. Favor efficient, forgiving interactions over decorative complexity.
+- During discovery, compare meaningful alternatives when useful and present annotated mobile mockups for material interface changes before coding. Explain the design rationale, trade-offs and recommendation. Obtain explicit owner approval of the selected design as part of the 360-degree readiness review.
+- Record a concise design verdict (Ready for owner approval / Changes required / Not applicable), the material findings, proposed fixes, and unverified assumptions. Resolve blocking design concerns before requesting implementation approval; do not silently override the owner's decisions.
+- During preview validation, review the implemented interface against the approved design and relevant usability/accessibility criteria. Check actual mobile rendering and interaction states where tools permit; report unverified checks and request targeted owner testing where necessary. Address blocking design regressions before requesting merge approval.
+- Keep the review proportionate to the scope. Treat this role as an analytical perspective unless an actual independent designer or agent participated.
 
 ## BDD and TDD
 
