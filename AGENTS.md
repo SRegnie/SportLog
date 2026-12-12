@@ -25,6 +25,17 @@ Apply these instructions to all work in this repository.
 - Follow existing conventions where consistent with these principles. Refactor incrementally and preserve behavior.
 - Comment non-obvious intent and constraints rather than restating the code.
 
+## Mandatory discovery and approval before implementation
+
+- For every new feature, story, bug fix or requested code change, first read the relevant issue, repository instructions and existing implementation. Keep this phase read-only.
+- Ask the project owner targeted questions to clarify requirements, expected behavior, edge cases and preferences before writing or modifying code or tests. For straightforward changes, keep the questions and proposal proportionate.
+- Present the proposed scope, acceptance criteria, implementation approach and relevant trade-offs. Do not silently decide material product or UX questions.
+- For user-facing changes, present the proposed user flow and visual mockups when useful, using the existing mobile-first design and FR/EN conventions. Offer meaningful alternatives when appropriate and incorporate owner feedback.
+- Always request explicit approval of the proposed functional scope and UX/UI (where applicable) before implementation. Stop after the proposal and wait for approval; a request to implement an issue is not itself approval of an unseen proposal.
+- After approval, follow the BDD/TDD and GitHub workflow below. If a material change to the approved scope or UX becomes necessary, return to the owner for approval before implementing it.
+- Treat preview validation before merging as a separate approval gate. Neither upstream approval nor successful automated tests replace explicit approval to merge.
+- Apply these rules in every conversation and with every coding agent working on SportLog.
+
 ## BDD and TDD
 
 1. Read the relevant issue, acceptance criteria and existing implementation before changing behavior.
