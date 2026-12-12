@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sportlog-v76';
-const ASSETS = ['./', './index.html', './styles.css?v=76', './core.js?v=76', './app.js?v=76', './manifest.webmanifest', './icons/icon.svg', './icons/icon-maskable.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png'];
+const CACHE_NAME = 'sportlog-v77';
+const ASSETS = ['./', './index.html', './styles.css?v=77', './core.js?v=77', './app.js?v=77', './manifest.webmanifest', './icons/icon.svg', './icons/icon-maskable.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));

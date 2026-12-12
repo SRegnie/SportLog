@@ -12,19 +12,21 @@ class Element {
     this.listeners = {};
     this.classList = { toggle() {} };
   }
+  add(option) { this.append(option); }
   append(...children) { this.children.push(...children); }
   appendChild(child) { this.append(child); }
   replaceChildren() { this.children = []; }
   addEventListener(event, handler) { this.listeners[event] = handler; }
 }
 
-function renderSavedWorkout(lang) {
+function renderWorkoutList(lang) {
   const section = new Element('section');
   const list = new Element('div');
   const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
-  const start = source.indexOf('function renderPreparedSessions() {');
+  const start = source.indexOf('function addCircuitSettings(');
   const end = source.indexOf('\nfunction resetGeneratorView()', start);
   const context = {
+    Option: class {},
     core, lang, t: (key, vars) => core.translate(lang, key, vars),
     generatedSession: null, sessionTimer: null,
     preparedSessions: [{ id: 'a', number: 7, params: { style: 'full', rounds: 2, workTime: 30, restTime: 10, restBetweenRounds: 60 },
@@ -35,8 +37,23 @@ function renderSavedWorkout(lang) {
     }
   };
   vm.runInNewContext(source.slice(start, end) + '\nrenderPreparedSessions();', context);
-  return list.children[0];
+  return list.children;
 }
+
+function renderSavedWorkout(lang) {
+  return renderWorkoutList(lang).find(card => card.children[0].children[0].textContent.startsWith('#7 · '));
+}
+
+describe('HIIT and personal workouts (#53)', () => {
+  it('keeps both workouts numbered 7 and exposes the video and circuit settings', () => {
+    const cards = renderWorkoutList('fr');
+    assert.equal(cards.length, 13);
+    assert.match(cards[6].children[0].children[0].textContent, /^HIIT #7 · /);
+    assert.equal(cards[6].children[1].children[1].children.length, 4);
+    assert.equal(cards[6].children[2].children.length, 1);
+    assert.equal(cards[2].children[1].href, 'https://youtu.be/ttkq49P_7ds');
+  });
+});
 
 describe('compact saved workout list (#38)', () => {
   it('Given French or English, when the list is shown, then the saved workouts heading is localized', () => {
